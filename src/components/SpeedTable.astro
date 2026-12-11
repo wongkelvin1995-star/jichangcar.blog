@@ -1,0 +1,50 @@
+---
+// 资料方站长提供的测速读数一览：逐条列出日期、测试环境、节点、工具、下载、上传、延迟与来源。
+// 桌面为 8 列表格（单位写在表头，数字不换行）；小屏自动改为每条记录一张卡片。
+import { withOwnerSpeed, brandUrl } from '../lib/brands';
+interface Props { caption?: string }
+const { caption = '资料方站长提供的测速读数（单次读数，非本站实测，不代表长期速度）。数据来源：资料方站长提供。' } = Astro.props;
+const rows = withOwnerSpeed().flatMap((b) =>
+  b.tests.filter((t) => t.type === 'owner-speed').flatMap((t) => (t.samples || []).map((s) => ({ b, t, s }))),
+);
+const na = '资料未注明';
+const split = (when: string) => {
+  const w = when.replace(/（北京时间）/, '').trim();
+  const m = w.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
+  return m ? { date: m[1], rest: m[2].replace(/（(.+)）/, ' $1') } : { date: w, rest: '' };
+};
+---
+<div class="table-wrap stack">
+  <table>
+    <caption>{caption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">品牌</th>
+        <th scope="col">测试时间<small>北京时间</small></th>
+        <th scope="col">节点地区</th>
+        <th scope="col">测试环境与工具</th>
+        <th scope="col" class="r">下载<small>Mbps</small></th>
+        <th scope="col" class="r">上传<small>Mbps</small></th>
+        <th scope="col" class="r">延迟<small>ms</small></th>
+        <th scope="col" class="r">抖动<small>ms</small></th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map(({ b, t, s }) => {
+        const w = split(t.when);
+        return (
+          <tr>
+            <th scope="row"><a href={brandUrl(b)}>{b.name}</a></th>
+            <td data-label="测试时间"><span><span class="num">{w.date}</span>{w.rest && <span class="sub">{w.rest.trim().split(/\s+/).map((tok) => <><span style="white-space:nowrap">{tok}</span>{' '}</>)}</span>}</span></td>
+            <td data-label="节点地区" style="white-space:nowrap"><span>{(s.node || t.node || na).replace(/（出口.*$/, '')}</span></td>
+            <td data-label="环境与工具"><span>{t.tool ? t.tool.replace(/，测速服务器/, '；服务器') : `工具${na}`}<span class="sub">网络：{t.network || na}；地区：{na}</span></span></td>
+            <td class="r num" data-label="下载（Mbps）">{s.down}</td>
+            <td class="r num" data-label="上传（Mbps）">{s.up}</td>
+            <td class="r num" data-label="延迟（ms）">{s.latencyMs}</td>
+            <td class="r num" data-label="抖动（ms）">{s.jitterMs}</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,45 @@
+---
+import { type Brand, yuan, gb } from '../lib/brands';
+interface Props { brand: Brand }
+const { brand: b } = Astro.props;
+const cycle = b.plans.filter((p) => p.kind === 'cycle');
+const others = b.plans.filter((p) => p.kind !== 'cycle');
+const hasLong = cycle.some((p) => p.prices.twoYear || p.prices.threeYear);
+const price = (v?: number) => (v === undefined ? '—' : yuan(v));
+---
+{cycle.length > 0 && (
+  <div class="table-wrap">
+    <table>
+      <caption>{b.name}周期套餐（资料核实日期 {b.verifiedAt}，实际价格以官网结算页为准；「—」表示资料中未列该周期）</caption>
+      <thead>
+        <tr><th scope="col">套餐</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">月付</th><th scope="col" class="r">季付</th><th scope="col" class="r">半年付</th><th scope="col" class="r">年付</th>{hasLong && <><th scope="col" class="r">两年付</th><th scope="col" class="r">三年付</th></>}<th scope="col" class="r">月付每 GB</th></tr>
+      </thead>
+      <tbody>
+        {cycle.map((p) => (
+          <tr>
+            <th scope="row">{p.name}{p.limited && <> <span class="tag warn">限时/活动</span></>}</th>
+            <td class="r num">{gb(p.trafficGB)}</td>
+            <td class="r num">{price(p.prices.monthly)}</td>
+            <td class="r num">{price(p.prices.quarterly)}</td>
+            <td class="r num">{price(p.prices.halfYear)}</td>
+            <td class="r num">{price(p.prices.yearly)}</td>
+            {hasLong && <><td class="r num">{price(p.prices.twoYear)}</td><td class="r num">{price(p.prices.threeYear)}</td></>}
+            <td class="r num">{p.prices.monthly && p.trafficGB ? `¥${(p.prices.monthly / p.trafficGB).toFixed(3)}` : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+{others.length > 0 && (
+  <div class="table-wrap">
+    <table>
+      <caption>{b.name}其他套餐（年付小包、不限时流量包、独享/定制线路等）</caption>
+      <thead><tr><th scope="col">类型</th><th scope="col">套餐</th><th scope="col">资料原文</th></tr></thead>
+      <tbody>
+        {others.map((p) => (<tr><td>{p.group.replace(/（.*?）/, '')}</td><th scope="row">{p.name}</th><td>{p.raw}</td></tr>))}
+      </tbody>
+    </table>
+  </div>
+)}
+{b.planNotes.length > 0 && <p class="small muted">套餐补充说明（资料原文）：{b.planNotes.map((n) => n.replace(/^长周期：/, '')).join('；')}。</p>}

@@ -1,0 +1,204 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import AffLink from '../components/AffLink.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import { ALL_BRANDS, speedEvidence, brandUrl, yuan, gb, or, withoutTests } from '../lib/brands';
+import { SITE } from '../data/site';
+
+const title = '智能机场筛选器：按预算、流量、速度档位筛选机场｜机场车';
+const description = `用月付/年付预算、每月流量、期望下载速度（100–1000 Mbps）、节点地区、线路类型与客户端筛选 ${ALL_BRANDS.length} 家机场品牌；结果只来自品牌数据库，无速度资料的品牌不会被判定为满足速度条件。`;
+const regionCount: Record<string, number> = {};
+ALL_BRANDS.forEach((b) => b.regions.forEach((r) => (regionCount[r] = (regionCount[r] || 0) + 1)));
+const regions = Object.entries(regionCount).sort((a, b) => b[1] - a[1]).map(([r]) => r);
+const items = ALL_BRANDS.map((b) => {
+  const ev = speedEvidence(b);
+  const plans = b.plans
+    .filter((p) => (p.kind === 'cycle' || p.kind === 'annualSmall') && p.trafficGB && p.trafficPerMonth)
+    .map((p) => ({ n: p.name, k: p.kind === 'cycle' ? 'c' : 'a', m: p.prices.monthly ?? null, y: p.prices.yearly ?? null, g: p.trafficGB, l: p.limited ? 1 : 0 }));
+  const scen = [
+    b.streaming ? 'stream' : '',
+    b.ai ? 'ai' : '',
+    b.plans.some((p) => p.kind === 'dedicated') ? 'biz' : '',
+    (b.derived.maxMonthlyGB || 0) >= 1000 ? 'heavy' : '',
+    b.plans.some((p) => p.kind === 'annualSmall' || p.kind === 'dataPack') ? 'light' : '',
+    /不限/.test(b.devices) ? 'multi' : '',
+  ].filter(Boolean);
+  return { b, ev, data: { plans, regions: b.regions, lines: b.lineTags, os: b.osList, scen, om: ev.ownerMax, on: ev.ownerMin, bm: ev.brandMax, la: ev.latency?.avgMs ?? null, rr: ev.latency?.responseRate ?? null, cg: b.derived.bestCostPerGB, eo: b.editorialOrder ?? 100 + b.dbRank, mm: b.derived.minMonthly } };
+});
+---
+<Base title={title} description={description} path="/selector/" crumbs={[{ name: '智能机场筛选器', href: '/selector/' }]} side={false}>
+  <header>
+    <span class="kicker">Airport Selector</span>
+    <h1>智能机场筛选器</h1>
+    <p class="lead">输入你的预算、流量和速度需求，从 {ALL_BRANDS.length} 家品牌的资料里筛出符合条件的机场。所有结果都直接来自品牌数据库（资料核实日期 {SITE.dataDate}），筛选在你的浏览器里完成。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-form">
+    <h2 id="h-form">筛选条件</h2>
+    <form id="sel" class="panel" autocomplete="off">
+      <div class="filter">
+        <div><label for="f-m">月付预算上限</label><select id="f-m" data-k="m"><option value="">不限</option><option value="15">¥15 以内</option><option value="20">¥20 以内</option><option value="25">¥25 以内</option><option value="30">¥30 以内</option><option value="50">¥50 以内</option><option value="100">¥100 以内</option><option value="200">¥200 以内</option></select></div>
+        <div><label for="f-y">年付预算上限</label><select id="f-y" data-k="y"><option value="">不限</option><option value="100">¥100 以内</option><option value="150">¥150 以内</option><option value="250">¥250 以内</option><option value="500">¥500 以内</option><option value="1000">¥1000 以内</option><option value="2000">¥2000 以内</option></select></div>
+        <div><label for="f-t">每月流量至少</label><select id="f-t" data-k="t"><option value="">不限</option><option value="50">50 GB</option><option value="100">100 GB</option><option value="150">150 GB</option><option value="300">300 GB</option><option value="500">500 GB</option><option value="1000">1000 GB</option><option value="1500">1500 GB</option></select></div>
+        <div><label for="f-s">期望下载速度（筛选目标）</label><select id="f-s" data-k="s"><option value="">不限</option><option value="100">≥ 100 Mbps</option><option value="300">≥ 300 Mbps</option><option value="500">≥ 500 Mbps</option><option value="1000">≥ 1000 Mbps</option></select></div>
+        <div><label for="f-r">节点地区</label><select id="f-r" data-k="r"><option value="">不限</option>{regions.map((r) => <option value={r}>{r}（{regionCount[r]} 家）</option>)}</select></div>
+        <div><label for="f-l">线路类型（品牌标注）</label><select id="f-l" data-k="l"><option value="">不限</option><option value="IEPL">标注 IEPL</option><option value="IPLC">标注 IPLC</option><option value="BGP">标注 BGP</option><option value="中转">标注中转</option></select></div>
+        <div><label for="f-os">客户端支持</label><select id="f-os" data-k="os"><option value="">不限</option><option value="Windows">Windows</option><option value="macOS">macOS</option><option value="Android">Android</option><option value="iOS">iOS</option><option value="Linux">Linux</option><option value="路由器">路由器</option></select></div>
+        <div><label for="f-u">网络使用场景</label><select id="f-u" data-k="u"><option value="">不限</option><option value="stream">海外流媒体（品牌标注）</option><option value="ai">AI 工具（品牌标注）</option><option value="heavy">大流量（有 ≥ 1000 GB/月 档位）</option><option value="light">轻度使用（有年付小包或流量包）</option><option value="multi">多设备共用（不限设备数）</option><option value="biz">跨境电商 / 直播（有独享定制线路）</option></select></div>
+      </div>
+      <fieldset style="margin-top:14px">
+        <legend>优先考虑（决定结果排序）</legend>
+        <div class="checks">
+          <label><input type="radio" name="p" value="balanced" checked /> 综合需求（编辑展示顺序）</label>
+          <label><input type="radio" name="p" value="speed" /> 速度优先（按资料中的下载读数）</label>
+          <label><input type="radio" name="p" value="stable" /> 稳定优先（按延迟截图的当次响应率）</label>
+          <label><input type="radio" name="p" value="price" /> 价格优先（按符合条件的最低价）</label>
+        </div>
+      </fieldset>
+      <fieldset style="margin-top:14px">
+        <legend>速度证据口径</legend>
+        <div class="checks">
+          <label><input type="checkbox" id="f-bs" checked /> 把「品牌方提供」的测速读数也算作速度资料（9 Gbps 测试线路上的带宽上限，仅供参考）</label>
+        </div>
+      </fieldset>
+      <p style="margin:14px 0 0"><button type="reset" class="btn ghost sm">重置条件</button> <span class="small muted">速度档位是你的筛选目标，不是品牌的速度承诺；匹配依据是资料库中已有的读数，均非本站实测。</span></p>
+    </form>
+
+    <div class="result-meta" aria-live="polite">
+      <strong id="count">共 {ALL_BRANDS.length} 家品牌（未设置条件）</strong>
+      <span class="small muted" id="sortnote">当前排序：编辑展示顺序（非性能排名）</span>
+    </div>
+    <div id="nodata" class="note gray" hidden></div>
+    <div id="empty" class="empty" hidden>
+      <p><strong>没有品牌同时满足这些条件。</strong></p>
+      <p class="small" id="empty-tip">本站不会为了凑结果而放宽匹配。可以尝试提高预算、降低流量要求或取消速度档位后再看。</p>
+    </div>
+
+    <div id="list">
+      {items.map(({ b, ev, data }) => (
+        <article class="sel-item" data-slug={b.slug} data-d={JSON.stringify(data)}>
+          <h3><BrandLogo brand={b} size={28} /><a href={brandUrl(b)}>{b.name}</a>{b.lineTags.filter((t) => ['IEPL', 'IPLC', 'BGP', '中转'].includes(t)).map((t) => <span class="tag">{t}</span>)}</h3>
+          <div class="facts">
+            <div><span>入门月付：</span><span class="num" style="color:inherit">{yuan(b.derived.minMonthly)} / {gb(b.derived.minMonthlyGB)}</span></div>
+            <div><span>最低年付：</span><span class="num" style="color:inherit">{yuan(b.derived.cheapestYearly)}（{gb(b.derived.cheapestYearlyGB)}/月）</span></div>
+            <div><span>节点：</span>{b.nodeCountText ? `${b.nodeCountText} 个` : '数量暂无公开资料'} · {b.regions.length} 个地区</div>
+            <div><span>客户端：</span>{b.osList.length ? b.osList.join(' / ') : '暂无公开资料'}</div>
+            <div><span>付款：</span>{or(b.support.payment)}</div>
+            <div><span>速度资料：</span>{ev.ownerMax !== null ? `站长单次读数 ${ev.ownerMin === ev.ownerMax ? ev.ownerMax : `${ev.ownerMin}–${ev.ownerMax}`} Mbps` : ev.brandMax !== null ? `品牌方提供，地区中位数最高 ${ev.brandMax.toLocaleString('en-US')} Mbps` : '无，无法判定速度档位'}</div>
+          </div>
+          <p class="why" data-why>线路（品牌标注）：{or(b.lineType)}</p>
+          <p style="margin:8px 0 0"><a class="btn sm dark" href={brandUrl(b)}>资料页</a> <AffLink brand={b} class="btn sm ghost" /></p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how">筛选器是怎么判断的</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>预算与流量：同一个套餐同时满足</h3>
+        <p class="small">月付预算、年付预算和每月流量是联合判断的：品牌必须有<strong>同一个套餐</strong>同时满足你设的价格上限和流量下限才算匹配，结果里会显示这个套餐的名称。参与判断的是常规周期套餐和年付小包，限时/活动档会标出；不限时流量包和独享线路不参与。价格是未计优惠码的标价。</p>
+      </div>
+      <div class="card">
+        <h3>速度档位：没有资料就不判定</h3>
+        <p class="small">选择 100/300/500/1000 Mbps 后，只有资料库里存在达到该数值的下载读数的品牌才会保留，并注明读数来源。读数分两类：资料方站长提供的单次读数、品牌方提供的带宽上限读数。{withoutTests().length} 家没有任何测速资料的品牌会被单独列出为「无法判定」，而不是默认通过。</p>
+      </div>
+      <div class="card">
+        <h3>线路、地区与场景：按品牌标注</h3>
+        <p class="small">线路类型、节点地区、流媒体与 AI 工具支持均为资料库记录的品牌标注，本站没有逐项验证。地区筛选依据「节点地区」字段；场景筛选依据套餐结构（如是否有 1000 GB 以上档位、年付小包、独享线路）和品牌标注。</p>
+      </div>
+      <div class="card">
+        <h3>排序：只有四种，都可复核</h3>
+        <p class="small">「综合需求」按编辑展示顺序；「速度优先」按资料中最高的下载读数；「稳定优先」按延迟截图的当次响应率与平均延迟，没有截图的排在后面；「价格优先」按符合条件的最低套餐价。排序不代表本站的评分或推荐强度，本站目前对所有品牌「暂无评分」。</p>
+      </div>
+    </div>
+    <p class="small muted">筛选条件保存在地址栏的 # 片段里，方便你收藏或分享，不会生成新的可索引页面。延伸阅读：<a href="/buying-guide/">机场选购指南</a>、<a href="/pricing/">机场价格对比表</a>、<a href="/speed-test/">机场测速记录</a>。</p>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var form = document.getElementById('sel');
+      var list = document.getElementById('list');
+      var items = Array.prototype.slice.call(list.querySelectorAll('.sel-item')).map(function (el) { return { el: el, d: JSON.parse(el.getAttribute('data-d')), why: el.querySelector('[data-why]'), base: el.querySelector('[data-why]').textContent }; });
+      var count = document.getElementById('count'), empty = document.getElementById('empty'), nodata = document.getElementById('nodata'), sortnote = document.getElementById('sortnote'), bs = document.getElementById('f-bs');
+      var selects = Array.prototype.slice.call(form.querySelectorAll('select[data-k]'));
+      var SORT = { balanced: '编辑展示顺序（非性能排名）', speed: '资料中最高下载读数从高到低（单次/品牌方读数，非本站实测）', stable: '延迟截图当次响应率从高到低、平均延迟从低到高（各品牌测试时段不同）', price: '符合条件的最低套餐价从低到高（未计优惠码）' };
+
+      function state() {
+        var s = { p: (form.querySelector('input[name=p]:checked') || {}).value || 'balanced', bs: bs.checked ? 1 : 0 };
+        selects.forEach(function (x) { if (x.value) s[x.getAttribute('data-k')] = x.value; });
+        return s;
+      }
+      function readHash() {
+        var h = location.hash.replace(/^#/, ''); if (!h) return;
+        h.split('&').forEach(function (kv) {
+          var i = kv.indexOf('='); if (i < 0) return; var k = kv.slice(0, i), v = decodeURIComponent(kv.slice(i + 1));
+          if (k === 'p') { var r = form.querySelector('input[name=p][value="' + v.replace(/[^a-z]/g, '') + '"]'); if (r) r.checked = true; }
+          else if (k === 'bs') bs.checked = v !== '0';
+          else { var sel = form.querySelector('select[data-k="' + k.replace(/[^a-z]/g, '') + '"]'); if (sel) { for (var j = 0; j < sel.options.length; j++) if (sel.options[j].value === v) sel.value = v; } }
+        });
+      }
+      function writeHash(s) {
+        var q = []; Object.keys(s).forEach(function (k) { if (k === 'p' && s[k] === 'balanced') return; if (k === 'bs' && s[k] === 1) return; q.push(k + '=' + encodeURIComponent(s[k])); });
+        history.replaceState(null, '', location.pathname + (q.length ? '#' + q.join('&') : ''));
+      }
+      function bestPlan(d, s) {
+        var m = s.m ? +s.m : null, y = s.y ? +s.y : null, t = s.t ? +s.t : null, best = null;
+        d.plans.forEach(function (p) {
+          if (m !== null && (p.m === null || p.m > m)) return;
+          if (y !== null && (p.y === null || p.y > y)) return;
+          if (t !== null && p.g < t) return;
+          var price = m !== null || y === null ? (p.m !== null ? p.m : p.y / 12) : p.y / 12;
+          if (!best || price < best.price) best = { p: p, price: price };
+        });
+        return best;
+      }
+      function apply() {
+        var s = state(), shown = [], noSpeed = [], tier = s.s ? +s.s : null;
+        items.forEach(function (it) {
+          var d = it.d, ok = true, notes = [];
+          var bp = bestPlan(d, s);
+          if ((s.m || s.y || s.t) && !bp) ok = false;
+          if (ok && s.r && d.regions.indexOf(s.r) < 0) ok = false;
+          if (ok && s.l && d.lines.indexOf(s.l) < 0) ok = false;
+          if (ok && s.os && d.os.indexOf(s.os) < 0) ok = false;
+          if (ok && s.u && d.scen.indexOf(s.u) < 0) ok = false;
+          if (ok && tier) {
+            var ev = d.om, src = '资料方站长单次读数';
+            if (ev === null && s.bs && d.bm !== null) { ev = d.bm; src = '品牌方提供的地区中位数（9 Gbps 测试线路）'; }
+            else if (s.bs && d.bm !== null && (d.om === null || d.om < tier) && d.bm >= tier) { ev = d.bm; src = '品牌方提供的地区中位数（9 Gbps 测试线路）'; }
+            if (ev === null) { ok = false; noSpeed.push(it.el.querySelector('h3 a').textContent); }
+            else if (ev < tier) ok = false;
+            else notes.push('速度匹配依据：' + src + ' ' + ev + ' Mbps ≥ ' + tier + ' Mbps' + (d.on !== null && d.on < tier ? '；注意该品牌另有读数低至 ' + d.on + ' Mbps' : '') + '（非本站实测，不代表长期速度）');
+          }
+          if (ok && bp && (s.m || s.y || s.t)) {
+            var p = bp.p;
+            notes.unshift('匹配套餐：' + p.n + '，' + p.g + ' GB/月' + (p.m !== null ? '，月付 ¥' + p.m : '') + (p.y !== null ? '，年付 ¥' + p.y : '') + (p.k === 'a' ? '（年付小包）' : '') + (p.l ? '（限时/活动档）' : ''));
+          }
+          it.el.hidden = !ok; it.price = bp ? bp.price : (d.mm === null ? 1e9 : d.mm);
+          it.why.textContent = notes.length ? notes.join('｜') : it.base;
+          if (ok) shown.push(it);
+        });
+        var cmp = { balanced: function (a, b) { return a.d.eo - b.d.eo; },
+          speed: function (a, b) { var x = a.d.om !== null ? a.d.om : -1, y2 = b.d.om !== null ? b.d.om : -1; if (x !== y2) return y2 - x; var bx = s.bs && a.d.bm !== null ? a.d.bm : -1, by = s.bs && b.d.bm !== null ? b.d.bm : -1; return by - bx || a.d.eo - b.d.eo; },
+          stable: function (a, b) { var x = a.d.rr !== null ? a.d.rr : -1, y2 = b.d.rr !== null ? b.d.rr : -1; if (x !== y2) return y2 - x; return (a.d.la || 1e9) - (b.d.la || 1e9) || a.d.eo - b.d.eo; },
+          price: function (a, b) { return a.price - b.price || a.d.eo - b.d.eo; } }[s.p] || function (a, b) { return a.d.eo - b.d.eo; };
+        shown.sort(cmp).forEach(function (it) { list.appendChild(it.el); });
+        var active = Object.keys(s).filter(function (k) { return k !== 'p' && k !== 'bs'; }).length;
+        count.textContent = active ? '符合条件：' + shown.length + ' / ' + items.length + ' 家品牌' : '共 ' + items.length + ' 家品牌（未设置条件）';
+        sortnote.textContent = '当前排序：' + SORT[s.p];
+        empty.hidden = shown.length > 0;
+        if (tier && noSpeed.length) { nodata.hidden = false; nodata.textContent = '另有 ' + noSpeed.length + ' 家品牌符合其他条件，但资料库中没有' + (s.bs ? '' : '资料方站长提供的') + '速度读数，无法判定是否达到 ' + tier + ' Mbps，因此未列入结果：' + noSpeed.join('、') + '。'; }
+        else nodata.hidden = true;
+        writeHash(s);
+      }
+      readHash();
+      form.addEventListener('change', apply);
+      form.addEventListener('reset', function () { setTimeout(apply, 0); });
+      apply();
+    })();
+  </script>
+</Base>

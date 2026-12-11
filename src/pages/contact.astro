@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE, abs } from '../data/site';
+
+const title = '联系我们：内容纠错、品牌资料更新与合作说明｜机场车';
+const description = '联系机场车：内容负责人凯文的公开联系邮箱，提交内容纠错与品牌资料更新的方法、需要附带的信息，品牌方异议的处理方式，以及本站不提供的服务说明。';
+const schema = [{ '@type': 'ContactPage', '@id': abs('/contact/#contact'), name: title }];
+---
+<Base title={title} description={description} path="/contact/" crumbs={[{ name: '联系我们', href: '/contact/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Contact</span>
+    <h1>联系我们</h1>
+    <p class="lead">机场车的内容负责人是<a href={SITE.author.path}>凯文</a>。发现错误、资料过期，或对页面内容有异议，都可以通过下面的邮箱联系。</p>
+  </header>
+
+  <section aria-labelledby="h-mail">
+    <div class="sec-head"><h2 id="h-mail">联系方式</h2></div>
+    <div class="panel">
+      <p style="margin:0"><strong>邮箱：</strong><a href={`mailto:${SITE.author.email}`}>{SITE.author.email}</a></p>
+    </div>
+    <p style="margin-top:1em">本站没有在线客服、评论区或社群，邮箱是唯一的联系渠道。作者介绍见<a href={SITE.author.path}>作者页</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-fix">
+    <div class="sec-head"><h2 id="h-fix">提交内容纠错</h2></div>
+    <p>为了能尽快核实，请在邮件里写明：</p>
+    <ol>
+      <li>有问题的页面地址；</li>
+      <li>你认为有误或过期的具体内容；</li>
+      <li>正确的信息，以及它的来源（例如品牌官网套餐页的截图与截图日期）。</li>
+    </ol>
+    <p>本站核实后会更正正文、注明更正日期，并登记在<a href="/editor/#corrections">更正记录</a>里。无法核实的说法不会被采纳，也不会据此修改页面。</p>
+  </section>
+
+  <section aria-labelledby="h-brand">
+    <div class="sec-head"><h2 id="h-brand">品牌方：资料更新与异议</h2></div>
+    <ul>
+      <li>价格、套餐、节点、政策发生变化时，欢迎提供带日期的官方页面截图或公告链接，本站复核后更新资料页并修改资料核实日期。</li>
+      <li>对页面内容有异议时，本站同样以可核实的资料为准处理。</li>
+      <li>品牌方提供的测速数据会标注为「品牌方提供」，不会被写成本站实测。</li>
+      <li>本站不接受以付费换取评分、榜单名次或删除限制说明的请求。本站与各品牌的商业关系见<a href="/disclosure/">推广披露</a>。</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-types">
+    <div class="sec-head"><h2 id="h-types">来信类型与处理方式</h2></div>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>不同类型来信的处理方式</caption>
+        <thead><tr><th scope="col">来信类型</th><th scope="col">请附带</th><th scope="col">本站的处理</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">价格或套餐已变化</th><td>官网套餐页截图与截图日期</td><td>核对后更新资料页，并修改资料核实日期</td></tr>
+          <tr><th scope="row">文章或专题有事实错误</th><td>页面地址、原文、正确信息的出处</td><td>更正正文，注明更正日期，登记更正记录</td></tr>
+          <tr><th scope="row">提供自己的测速记录</th><td>日期、时段、地区、运营商、工具、节点与原始截图</td><td>作为读者提供的资料留存；是否引用视完整度而定，引用时注明「读者提供」</td></tr>
+          <tr><th scope="row">补充风险事件</th><td>事件日期与可公开查证的来源</td><td>核实后追加到风险观察的事件记录</td></tr>
+          <tr><th scope="row">认为披露不充分</th><td>页面地址与你认为缺少的信息</td><td>核对后补充披露文字</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>本站由一人维护，无法承诺固定的回复时间；涉及事实错误的来信会优先处理。请不要在邮件里发送账号密码、订阅链接等敏感信息，本站不需要也不应该拿到它们。</p>
+  </section>
+
+  <section aria-labelledby="h-no">
+    <div class="sec-head"><h2 id="h-no">本站无法提供的帮助</h2></div>
+    <ul>
+      <li><strong>各品牌的售后问题。</strong>订单、退款、节点故障请联系对应品牌的官方客服，本站无法代为处理。</li>
+      <li><strong>客户端安装与配置的一对一指导。</strong>可以先查看<a href="/faq/">常见问题</a>与<a href="/wiki/">知识百科</a>。</li>
+      <li><strong>任何规避法律法规的咨询。</strong></li>
+    </ul>
+    <p>来信中的个人信息只用于回复与核实，处理方式见<a href="/privacy/">隐私政策</a>。</p>
+  </section>
+</Base>

@@ -1,0 +1,106 @@
+---
+// 单条测速/延迟记录。逐条展示：来源、日期、测试地区、节点地区、测试环境、工具、下载、上传、延迟。
+// 资料库中的「站长实测」在本站统一标为「资料方站长提供」，不是机场车的独立实测。
+import { type Brand, type TestRecord, type RegionLatency, type BrandSpeedRegion, testTitle, SOURCE_LABEL, say } from '../lib/brands';
+interface Props { brand: Brand; test: TestRecord; heading?: 'h3' | 'h4'; showBrand?: boolean }
+const { brand: b, test: t, heading: H = 'h3', showBrand = false } = Astro.props;
+const na = '资料未注明';
+const maxAvg = t.type === 'latency-chart' ? Math.max(...((t.regions || []) as RegionLatency[]).map((r) => r.avgMs || 0), 1) : 1;
+const connectivity = t.type === 'brand-connectivity' || t.type === 'other';
+---
+<div class="card" style="margin-bottom:14px">
+  <H>{showBrand ? `${b.name} · ` : ''}{testTitle(t)}</H>
+  <div class="tags" style="margin-bottom:10px">
+    <span class:list={['tag', t.source === 'brand' ? 'warn' : 'dark']}>{SOURCE_LABEL[t.source]}</span>
+    <span class="tag">非本站实测</span>
+    <span class="tag">测试时间：{t.when || na}</span>
+  </div>
+
+  {t.type === 'latency-chart' && (
+    <>
+      <dl class="kv" style="margin-bottom:12px">
+        <dt>测试地区</dt><dd>{t.location || na}</dd>
+        <dt>测试时段</dt><dd>{t.window || na}</dd>
+        <dt>测试环境</dt><dd>品牌客户端内的节点延迟显示；运营商、设备与客户端版本：{na}</dd>
+        <dt>测试内容</dt><dd>{t.scope || na}</dd>
+        <dt>下载 / 上传</dt><dd>本记录未测带宽</dd>
+        <dt>数据来源</dt><dd>{t.dataSource ? say(t.dataSource).replace(/（图中注明非本站独立实测）/, '（图中注明并非独立测试）') : na}</dd>
+        {t.method && <><dt>统计口径</dt><dd>{t.method}</dd></>}
+      </dl>
+      <div class="statline">
+        <div class="stat"><b>{t.responded}/{t.nodes}</b><span>响应节点 / 统计节点</span></div>
+        <div class="stat"><b>{t.responseRate}%</b><span>当次响应率（不等于长期在线率）</span></div>
+        <div class="stat"><b>{t.avgMs} ms</b><span>平均延迟（不含超时）</span></div>
+        <div class="stat"><b>{t.minMs}–{t.maxMs} ms</b><span>最低–最高</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption>{b.name}分地区节点延迟（{t.when}）</caption>
+          <thead><tr><th scope="col">节点地区</th><th scope="col" class="r">节点数</th><th scope="col" class="r">响应</th><th scope="col" class="r">超时</th><th scope="col" class="r">平均延迟</th><th scope="col" class="r">最低</th><th scope="col" class="r">最高</th><th scope="col" class="hide-sm" style="width:24%">平均延迟示意</th></tr></thead>
+          <tbody>
+            {((t.regions || []) as RegionLatency[]).map((r) => (
+              <tr>
+                <th scope="row">{r.region}</th><td class="r num">{r.nodes}</td><td class="r num">{r.responded}</td><td class="r num">{r.timeouts}</td>
+                <td class="r num">{r.avgRaw}</td><td class="r num">{r.minRaw}</td><td class="r num">{r.maxRaw}</td>
+                <td class="hide-sm">{r.avgMs ? <div class="bar" role="img" aria-label={`${r.region}平均延迟 ${r.avgRaw}`}><i style={`width:${Math.max(4, Math.round((r.avgMs / maxAvg) * 100))}%`}></i></div> : <span class="muted small">无读数</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {t.caveats && t.caveats.length > 0 && (<ul class="small muted">{t.caveats.map((c) => <li>{c.replace(/实测图/g, '延迟截图')}</li>)}</ul>)}
+    </>
+  )}
+
+  {t.type === 'owner-speed' && (
+    <>
+      <dl class="kv" style="margin-bottom:12px">
+        <dt>测速工具</dt><dd>{t.tool || na}</dd>
+        <dt>测试地区 / 环境</dt><dd>{t.network ? `测试网络：${t.network}` : '发起测试的地区与运营商：' + na}；设备与客户端版本：{na}</dd>
+        <dt>样本</dt><dd>每个节点 1 次读数（单次读数不代表长期速度）</dd>
+      </dl>
+      <div class="table-wrap stack">
+        <table>
+          <caption>{b.name}测速读数（{t.when}）</caption>
+          <thead><tr><th scope="col">节点 / 节点地区</th><th scope="col" class="r">下载<small>Mbps</small></th><th scope="col" class="r">上传<small>Mbps</small></th><th scope="col" class="r">延迟<small>ms</small></th><th scope="col" class="r">抖动<small>ms</small></th></tr></thead>
+          <tbody>
+            {(t.samples || []).map((s) => (
+              <tr><th scope="row" class="wrap">{s.node || t.node || na}</th><td class="r num" data-label="下载（Mbps）">{s.down}</td><td class="r num" data-label="上传（Mbps）">{s.up}</td><td class="r num" data-label="延迟（ms）">{s.latencyMs}</td><td class="r num" data-label="抖动（ms）">{s.jitterMs}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul class="small muted">
+        {t.bullets.filter((x) => !/^(测试工具|测试节点|测试网络|下载 |香港：|新加坡：|美国：|日本：|台湾：)/.test(x)).map((x) => <li>{x.replace(/实测/g, '当次测试')}</li>)}
+      </ul>
+    </>
+  )}
+
+  {t.type === 'brand-speed' && (
+    <>
+      <dl class="kv" style="margin-bottom:12px">
+        <dt>测速工具</dt><dd>{t.tool || na}</dd>
+        <dt>测试线路 / 环境</dt><dd>{t.line || na}（测试地区以线路所在地为准）</dd>
+        <dt>样本</dt><dd>{t.nodeTotal || na}；每地区取平均速度的中位数</dd>
+        <dt>上传</dt><dd>本记录未提供上传读数</dd>
+        {t.anomaly && <><dt>异常节点</dt><dd>{t.anomaly}</dd></>}
+      </dl>
+      <div class="table-wrap">
+        <table>
+          <caption>{b.name}品牌方测速（{t.when}）：读数反映测试线路上的节点带宽上限，不代表日常使用速度</caption>
+          <thead><tr><th scope="col">节点地区</th><th scope="col" class="r">节点数</th><th scope="col" class="r">平均速度中位数</th><th scope="col" class="r">换算</th><th scope="col" class="r">TLS 延迟中位数</th></tr></thead>
+          <tbody>
+            {((t.regions || []) as BrandSpeedRegion[]).map((r) => (
+              <tr><th scope="row">{r.region}</th><td class="r num">{r.nodes}</td><td class="r num">{r.medianMBs} MB/s</td><td class="r num">≈ {r.medianMbps.toLocaleString('en-US')} Mbps</td><td class="r num">{r.tlsMs} ms</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {t.note && <p class="small muted">资料说明：{t.note}。</p>}
+    </>
+  )}
+
+  {connectivity && (
+    <ul class="small">{t.bullets.map((x) => <li>{say(x)}</li>)}</ul>
+  )}
+</div>

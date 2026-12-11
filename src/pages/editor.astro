@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import AuthorCard from '../components/AuthorCard.astro';
+import { SITE } from '../data/site';
+
+const title = '编辑介绍与编辑规范：内容标准、时间标注、纠错与年度更新规则｜机场车';
+const description = '机场车的编辑介绍与编辑规范：内容负责人凯文的介绍，文章的选题与结构标准、发布时间与更新时间的标注规则、内容纠错流程与更正记录，以及年度内容更新机制。';
+---
+<Base title={title} description={description} path="/editor/" crumbs={[{ name: '编辑规范与纠错', href: '/editor/' }]}>
+  <header>
+    <span class="kicker">Editorial</span>
+    <h1>编辑介绍与编辑规范</h1>
+    <p class="lead">这一页说明机场车由谁编辑、按什么标准写作、时间怎样标注、出了错怎样更正，以及跨年时内容怎样更新。作者的完整介绍在<a href={SITE.author.path}>作者页</a>，这里侧重规则。</p>
+  </header>
+
+  <section aria-labelledby="h-editor">
+    <div class="sec-head"><h2 id="h-editor">编辑介绍</h2></div>
+    <p>机场车的作者与编辑是<a href={SITE.author.path}>凯文</a>，一名网络爱好者。本站目前只有这一位作者，所有文章与专题页均由凯文署名并负责。本站不使用虚构的作者名、仿真人像或未经证实的头衔；作者头像是卡通插画。</p>
+    <p>本站的品牌官网链接是推广链接。凡是推荐、对比、排行类内容，都会在开头披露这一点。</p>
+  </section>
+
+  <section aria-labelledby="h-std">
+    <div class="sec-head"><h2 id="h-std">内容标准</h2></div>
+    <ol>
+      <li><strong>先有问题，再有文章。</strong>每篇文章回答读者的一个具体问题；同一问题不重复建页，已有内容优先更新。</li>
+      <li><strong>先读原始资料，再下结论。</strong>价格、节点、政策以资料库原文为准；结论与依据一一对应。</li>
+      <li><strong>品牌宣称与数据分开。</strong>来自品牌的描述标注为品牌宣称；测速数据标注提供方、日期与环境。</li>
+      <li><strong>没有测试，就不说「实测」。</strong>本站目前没有独立实测，不使用「实测」「亲测」「长期使用」等措辞描述任何品牌。</li>
+      <li><strong>好坏都写。</strong>品牌资料页设有「限制与购买前要确认的事」一节；专题页写明适合谁、不适合谁。</li>
+      <li><strong>不用绝对化说法。</strong>不写「最好」「最快」「永不掉线」；不承诺速度、解锁效果或搜索排名。</li>
+      <li><strong>资料不足就留空。</strong>写「暂无公开资料」「暂无评分」，不以推测代替事实。</li>
+    </ol>
+    <p>文章的常规结构是：标题、署名与时间、披露、摘要、目录、正文（概念解读、数据举例、适用场景、风险提示）、相关问答、资料来源、作者卡片、相关文章。</p>
+  </section>
+
+  <section id="dates" aria-labelledby="h-dates">
+    <div class="sec-head"><h2 id="h-dates">时间标注规则</h2></div>
+    <ul>
+      <li><strong>发布时间</strong>是页面首次公开的实际日期，发布后不再改动。</li>
+      <li><strong>最后更新</strong>只在实质更新时变更：事实、数据、价格、结论或章节发生变化。改错别字、调样式不算。</li>
+      <li><strong>资料核实日期</strong>单独标注，表示品牌资料的时点，与页面更新时间不是一回事。</li>
+      <li>页面可见时间、结构化数据中的日期与 Sitemap 的 lastmod 保持一致。</li>
+      <li>本站不会为了显得「常更新」而批量修改日期，也不会每天刷新全部页面的时间。</li>
+    </ul>
+  </section>
+
+  <section id="corrections" aria-labelledby="h-corr">
+    <div class="sec-head"><h2 id="h-corr">内容纠错与更正记录</h2></div>
+    <p>读者或品牌方可以通过<a href="/contact/">联系页面</a>指出错误或过期信息。处理流程是：</p>
+    <ol>
+      <li>收到反馈后先核实，以可核实的原始资料为准；</li>
+      <li>确认有误则更正正文，并在页面末尾注明更正日期与更正内容；</li>
+      <li>属于实质更新的，同步更新「最后更新」时间；</li>
+      <li>在下表登记更正记录。</li>
+    </ol>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>更正记录</caption>
+        <thead><tr><th scope="col">日期</th><th scope="col">页面</th><th scope="col">更正内容</th></tr></thead>
+        <tbody>
+          <tr><td><time datetime={SITE.launched}>{SITE.launched}</time></td><td>全站</td><td>网站上线，暂无更正记录。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="year" aria-labelledby="h-year">
+    <div class="sec-head"><h2 id="h-year">年度内容更新机制</h2></div>
+    <p>本站当前的首页标题与正文围绕 {SITE.year} 年的品牌资料撰写。更换年份不是改一个数字，而是一次完整的复核。规则如下：</p>
+    <ol>
+      <li><strong>首页地址不变。</strong>无论年份如何更替，机场推荐的主页面始终是本站首页，不另建「某某年机场推荐」的重复页面。</li>
+      <li><strong>先复核，后改年份。</strong>只有在完成新一年的品牌资料复核、价格检查和推荐内容更新之后，才会修改首页的年份、标题与正文；并在页面上注明新的资料核实日期。</li>
+      <li><strong>不自动换年。</strong>页面里的年份不由程序按日历自动替换。</li>
+      <li><strong>保留年度档案。</strong>有历史价值的年度数据（如某一年的价格表、测速记录）会以注明年份的档案形式保留，方便对照变化。</li>
+      <li><strong>长期重心是内容本身。</strong>选购方法、网络知识和可复算的比较不依赖年份，是本站持续维护的部分。</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-more">
+    <div class="sec-head"><h2 id="h-more">相关说明</h2></div>
+    <p><a href="/methodology/">评测方法与数据来源</a> · <a href="/disclosure/">推广披露</a> · <a href="/about/">关于机场车</a> · <a href="/contact/">联系我们</a></p>
+    <AuthorCard />
+    <p class="small muted" style="margin-top:1em">本页最后更新：<time datetime={SITE.launched}>{SITE.launched}</time></p>
+  </section>
+</Base>

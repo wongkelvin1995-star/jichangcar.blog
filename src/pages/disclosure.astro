@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import { ALL_BRANDS, FEATURED } from '../lib/brands';
+import { SITE } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const title = '推广披露：推广链接、展示顺序与榜单的关系说明｜机场车';
+const description = `机场车的推广披露：站内 ${N} 家品牌的官网链接均为推广链接并标注 rel="sponsored nofollow"，本站可能因此获得返利；说明展示顺序、榜单与返利之间的关系，以及资料与测试数据的来源。`;
+---
+<Base title={title} description={description} path="/disclosure/" crumbs={[{ name: '推广披露', href: '/disclosure/' }]}>
+  <header>
+    <span class="kicker">Disclosure</span>
+    <h1>推广披露</h1>
+    <p class="lead">读者有权知道一个推荐类网站靠什么赚钱、和被推荐的对象是什么关系。这一页把机场车的推广关系一次讲清楚。</p>
+  </header>
+
+  <section aria-labelledby="h-aff">
+    <div class="sec-head"><h2 id="h-aff">一、推广链接</h2></div>
+    <p>机场车由<a href={SITE.author.path}>凯文</a>运营。站内 {N} 家品牌的「访问官网」链接全部是带推广参数的链接。你通过这些链接注册或购买时，本站可能获得返利；这不会改变你支付的价格。所有推广链接：</p>
+    <ul>
+      <li>在链接文字上带有「（推广）」标识；</li>
+      <li>使用 <code>rel="sponsored nofollow noopener"</code> 属性；</li>
+      <li>只出现在品牌卡片、品牌资料页和筛选结果中，原创文章正文里不放推广链接。</li>
+    </ul>
+    <p>如果你不想使用推广链接，可以自行搜索品牌官网访问，本站的资料页内容对所有读者是一样的。</p>
+    <p>因为存在推广返利关系，本站不对任何品牌使用「无利益关系」「独立评测」「第三方推荐」之类的说法。</p>
+  </section>
+
+  <section aria-labelledby="h-order">
+    <div class="sec-head"><h2 id="h-order">二、展示顺序、榜单与返利的关系</h2></div>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>站内三种「顺序」的来源</caption>
+        <thead><tr><th scope="col">位置</th><th scope="col">顺序依据</th><th scope="col">是否与返利有关</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">首页与资料库前 {FEATURED.length} 家</th><td>编辑展示顺序，由本站运营方确定</td><td>该顺序不是测试结果或评分排名，读者不应把它理解为质量高低</td></tr>
+          <tr><th scope="row"><a href="/ranking/">机场排行榜</a></th><td>公开价格指标的算术结果（每 GB 成本、月付价、年付价）</td><td>无关。算式公开、可复算，所有品牌使用同一算式</td></tr>
+          <tr><th scope="row"><a href="/selector/">筛选器</a>结果</th><td>读者选择的排序方式；默认按编辑展示顺序</td><td>默认顺序同第一行；其余三种排序按数据计算</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>本站目前对所有品牌「暂无评分」，没有星级，也不发布速度或稳定性排名，原因见<a href="/methodology/">评测方法与数据来源</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-data">
+    <div class="sec-head"><h2 id="h-data">三、资料与测试数据的来源关系</h2></div>
+    <p>品牌资料与测速记录来自资料方整理的资料库，其中一部分测速数据由品牌方自己提供。本站把这些来源逐条标注在页面上，并明确本站没有独立实测。品牌方或资料方提供的内容，不会被写成本站的结论。</p>
+  </section>
+
+  <section aria-labelledby="h-ai">
+    <div class="sec-head"><h2 id="h-ai">四、内容的产生方式</h2></div>
+    <p>品牌数据由脚本从资料库逐字段解析生成；专题页与文章的整理、起草过程使用了 AI 工具协助，由内容负责人凯文审阅并对内容负责。本站不会为了搜索排名批量生成没有独立价值的页面。</p>
+  </section>
+
+  <section aria-labelledby="h-contact">
+    <div class="sec-head"><h2 id="h-contact">五、疑问与反馈</h2></div>
+    <p>如果你认为某个页面缺少应有的披露，或者是品牌方并对页面内容有异议，请通过<a href="/contact/">联系页面</a>提出。本站以可核实的资料为准处理，并把更正记录公开在<a href="/editor/#corrections">编辑规范与纠错</a>页。</p>
+    <p class="small muted">本页最后更新：<time datetime={SITE.launched}>{SITE.launched}</time></p>
+  </section>
+</Base>

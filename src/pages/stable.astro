@@ -1,0 +1,109 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import Faq from '../components/Faq.astro';
+import { ALL_BRANDS, withLatency, speedEvidence, brandUrl, getBrand, type RegionLatency } from '../lib/brands';
+import { faqSchema } from '../data/faq';
+import { SITE, abs } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const lat = withLatency().map((b) => ({ b, t: speedEvidence(b).latency! })).sort((a, b) => (a.t.window || '').localeCompare(b.t.window || ''));
+const ld = getBrand('lingdongyun')!;
+const ldPeak = speedEvidence(ld).ownerReadings.filter((r) => r.down < 50);
+const dedicatedLine = ALL_BRANDS.filter((b) => b.lineTags.includes('IEPL') || b.lineTags.includes('IPLC')).length;
+const title = `稳定机场推荐 ${SITE.year}：节点延迟记录与晚高峰稳定性验证方法｜机场车`;
+const description = `稳定机场推荐专题：整理 ${lat.length} 家机场的节点延迟截图（响应率、分地区延迟），说明为什么单时段数据不能代表长期稳定，并给出一套可在月付期内执行的 7 天晚高峰验证方法。`;
+const faq = [
+  { q: '有没有「永不掉线」的稳定机场？', a: '没有。任何跨境线路都会受运营商调整、节点故障和高峰拥堵影响。能比较的只是「出问题的频率」和「恢复的速度」，而这需要长期记录。看到「永不掉线」「100% 在线」之类的说法，应当把它当作宣传语。' },
+  { q: '专线机场一定比非专线稳定吗？', a: `专线（IEPL、IPLC）不走公共国际出口，理论上受晚高峰拥堵的影响更小，这是它的设计目的。但资料库 ${N} 家里有 ${dedicatedLine} 家都标注了专线，线路类型属于品牌宣称，本站无法验证；专线带宽同样由用户共享，超售时一样会慢。标注只能作为筛选条件，不能替代验证。` },
+  { q: '延迟截图里响应率 100%，是不是说明这家最稳？', a: '只能说明截图那一刻全部节点都有响应。资料库里各家的截图时段不同，有的在凌晨 1 点，有的在晚上 8 点，前者的网络环境宽松得多。把不同时段的响应率放在一起排名没有意义，所以本站不发布稳定性排行。' },
+];
+const schema = [faqSchema(faq, abs('/stable/#faq'))];
+const spread = (r: RegionLatency) => (r.minMs !== undefined && r.maxMs !== undefined ? r.maxMs - r.minMs : null);
+---
+<Base title={title} description={description} path="/stable/" crumbs={[{ name: '稳定机场推荐', href: '/stable/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Stability</span>
+    <h1>稳定机场推荐：看得见的延迟记录，与自己能做的验证</h1>
+    <p class="lead">多数人最后换掉一家机场，不是因为它不够快，而是因为它不够稳：晚上卡、节点时通时断。稳定性恰恰是最难靠一张图证明的指标。这个专题先交代现有资料能说明什么，再给出一套你自己能执行的验证方法。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-three">
+    <div class="sec-head"><h2 id="h-three">稳定性的三层含义</h2></div>
+    <div class="grid g3">
+      <div class="card"><h3>连得上</h3><p class="small">节点是否响应、是否频繁超时。对应指标是响应率。这是最基本的一层，也是延迟截图能直接看到的一层。</p></div>
+      <div class="card"><h3>延迟稳</h3><p class="small">同一地区各节点的延迟是否接近，同一节点的延迟是否忽高忽低。对应指标是延迟的离散程度和抖动。</p></div>
+      <div class="card"><h3>高峰不塌</h3><p class="small">晚上 8 点到 11 点带宽是否明显下降。这一层最影响体验，也最难从公开资料里看到，需要晚高峰的带宽读数。</p></div>
+    </div>
+    <p>资料库现有的数据主要覆盖前两层，而且只是单个时段的快照。第三层只有一组数据，见下文。</p>
+  </section>
+
+  <section id="records" aria-labelledby="h-records">
+    <div class="sec-head"><h2 id="h-records">{lat.length} 家机场的节点延迟记录</h2></div>
+    <p>以下数据由资料方站长提供（客户端节点延迟截图整理），测试地点为「中国（未注明省市与运营商）」。按测试时段从早到晚排列，<strong>不是排名</strong>。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>节点延迟截图整理（非本站实测；延迟为客户端显示值，不含带宽）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col">测试时段</th><th scope="col" class="r">响应 / 统计</th><th scope="col" class="r">当次响应率</th><th scope="col" class="r">平均延迟</th><th scope="col">延迟最整齐的地区</th><th scope="col">超时或偏高情况</th></tr></thead>
+        <tbody>
+          {lat.map(({ b, t }) => {
+            const regs = (t.regions as RegionLatency[]).filter((r) => spread(r) !== null && r.responded > 1);
+            const tight = regs.slice().sort((x, y) => spread(x)! - spread(y)!)[0];
+            const wide = regs.slice().sort((x, y) => spread(y)! - spread(x)!)[0];
+            return (
+              <tr>
+                <th scope="row"><a href={brandUrl(b)}>{b.name}</a></th>
+                <td>{(t.window || '').split('，')[0].replace('2026-11-29 ', '')}</td>
+                <td class="r num">{t.responded} / {t.nodes}</td><td class="r num">{t.responseRate}%</td><td class="r num">{t.avgMs} ms</td>
+                <td>{tight ? `${tight.region}（${tight.nodes} 个节点，${tight.minMs}–${tight.maxMs} ms）` : '—'}</td>
+                <td>{t.timeouts ? `${t.timeouts} 个节点超时` : '无超时'}{wide && spread(wide)! >= 30 ? `；${wide.region}高低相差 ${spread(wide)} ms` : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    <p>从这张表能读出的信息有限但真实：{lat.length} 家里有 {lat.filter((x) => !x.t.timeouts).length} 家在截图时刻没有超时节点；「延迟最整齐的地区」一列显示，同一地区内各节点的延迟高低往往只差几毫秒，这通常意味着这些节点走的是同一条线路。读不出来的信息是：换一个时段会怎样，以及带宽够不够。每家的分地区明细和原图见<a href="/speed-test/#latency">机场测速记录</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-peak">
+    <div class="sec-head"><h2 id="h-peak">延迟低不等于晚高峰快：资料库里唯一的一组晚高峰带宽读数</h2></div>
+    <p>资料库中只有灵动云同时有晚高峰的延迟截图和晚高峰的带宽读数，两者放在一起很能说明问题：</p>
+    <ul>
+      <li>2026-11-29 晚 20:00–21:00 的延迟截图：60 个节点全部响应，平均延迟 {speedEvidence(ld).latency!.avgMs} ms。</li>
+      <li>2026-10-28 晚 21:26–21:45（中国联通）的单次带宽读数：{ldPeak.map((r) => `${r.node} 下载 ${r.down} Mbps`).join('、')}；资料方对那次测试的结论是「适合网页、AI 与 720p 视频，不适合 1080p 以上或大文件下载」。</li>
+    </ul>
+    <p>这是两个不同的晚上，不能直接对应，但它提醒我们：<strong>节点连得上、延迟低，并不保证高峰时段带宽充足</strong>。这组数据原样列在这里，是因为它对读者判断「稳定」的含义有用。其他品牌没有晚高峰带宽读数，不代表它们没有同样的问题，也不代表有。</p>
+  </section>
+
+  <section id="verify" aria-labelledby="h-verify">
+    <div class="sec-head"><h2 id="h-verify">7 天验证法：在月付期内自己测稳定性</h2></div>
+    <p>既然公开资料不够，就把验证放到自己手里。买一个月付套餐后的第一周，可以按下面的方法做一份属于你自己网络环境的记录：</p>
+    <ol>
+      <li><strong>固定时段。</strong>每天在 21:00–22:00 之间测，另选一个白天时段作对照。</li>
+      <li><strong>固定节点与工具。</strong>选 2–3 个你真正会用的节点，用同一个测速工具，每次测 3 遍取中间值。</li>
+      <li><strong>记四个数。</strong>下载、上传、延迟、抖动；另外记下当晚有没有断线、有没有节点超时。</li>
+      <li><strong>先排除本地问题。</strong>每次测之前断开机场测一次本地网速。本地都慢的晚上，不能算在机场头上。</li>
+      <li><strong>连续 7 天。</strong>一周能覆盖工作日和周末。只要有两三个晚上明显不可用，就该考虑换节点或换品牌。</li>
+    </ol>
+    <div class="note gray"><p>判断标准因人而异。一个可参考的底线：晚高峰的下载速度能稳定支撑你最常做的事（例如 1080p 视频不缓冲），且一周内没有出现全部节点同时不可用的情况。</p></div>
+  </section>
+
+  <section aria-labelledby="h-signals">
+    <div class="sec-head"><h2 id="h-signals">购买前能看的稳定性线索</h2></div>
+    <ul>
+      <li><strong>线路类型标注。</strong>是否标注 IEPL/IPLC 专线、是否按套餐档位区分线路。标注是品牌宣称，但「入门档走中转、高档走专线」这类信息值得留意，见<a href="/articles/iepl-iplc-bgp-xianlu/">线路类型解读</a>。</li>
+      <li><strong>节点分布。</strong>你常用的地区有多少节点。地区内节点多，单个节点故障时才有得换。</li>
+      <li><strong>异常节点。</strong>品牌方测速里列出的 0 速度节点，说明节点列表里不是每个都可用，见<a href="/speed-test/#brand">品牌方测速记录</a>。</li>
+      <li><strong>退款与客服。</strong>不稳定时能否退款、客服多久回复，决定了你的试错成本。各品牌的写法见<a href="/providers/">品牌资料库</a>。</li>
+      <li><strong>运营时间。</strong>成立不满一年的品牌缺少长期记录，风险提示见<a href="/risk/">机场风险观察</a>。</li>
+    </ul>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="sec-head"><h2 id="h-faq">稳定机场常见问题</h2></div>
+    <Faq items={faq} />
+    <p class="small muted">相关专题：<a href="/low-latency/">低延迟机场</a> · <a href="/articles/wangaofeng-biansu-yuanyin/">晚高峰为什么变慢</a> · <a href="/ranking/#stable">为什么不发布稳定性排行榜</a>。资料核实日期 {SITE.dataDate}。</p>
+  </section>
+</Base>

@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site';
+
+const title = '隐私政策：机场车如何处理访问数据、筛选条件与来信信息｜机场车';
+const description = '机场车隐私政策：本站为静态网站，不设账号与评论，当前未加载统计或广告脚本；说明筛选器与计算工具的本地运行方式、推广链接跳转、托管日志与读者来信信息的处理方式。';
+---
+<Base title={title} description={description} path="/privacy/" crumbs={[{ name: '隐私政策', href: '/privacy/' }]}>
+  <header>
+    <span class="kicker">Privacy</span>
+    <h1>隐私政策</h1>
+    <p class="lead">机场车是一个静态内容网站。我们尽量少收集数据，下面逐项说明本站会接触到哪些信息、怎样处理。</p>
+  </header>
+
+  <section aria-labelledby="h-collect">
+    <div class="sec-head"><h2 id="h-collect">本站收集什么</h2></div>
+    <ul>
+      <li><strong>账号与评论：</strong>本站没有注册、登录、评论或留言功能，不收集账号信息。</li>
+      <li><strong>统计与广告脚本：</strong>在本政策最后更新时，本站页面没有加载任何第三方统计、广告或社交插件脚本，也不设置用于跟踪的 Cookie。今后如果启用访问统计，会先更新本页并说明所用工具与收集范围。</li>
+      <li><strong>服务器日志：</strong>为你提供网页的托管服务商或内容分发网络，可能会按其自身政策记录访问日志（如 IP 地址、访问时间、浏览器类型、请求的页面），用于安全与运维。本站运营方不利用这些日志识别个人身份。</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-tools">
+    <div class="sec-head"><h2 id="h-tools">筛选器与计算工具</h2></div>
+    <p><a href="/selector/">智能机场筛选器</a>和 <a href="/network/mbps/">Mbps 换算工具</a>完全在你的浏览器里运行：你选择的预算、流量、速度档位等条件不会发送到本站服务器。筛选器会把当前条件写在地址栏的 # 片段里，方便你收藏或分享；# 之后的内容按浏览器的工作方式不会随请求发送给服务器。本站不使用本地存储保存你的筛选记录。</p>
+  </section>
+
+  <section aria-labelledby="h-links">
+    <div class="sec-head"><h2 id="h-links">外部链接与推广链接</h2></div>
+    <p>站内的品牌「访问官网」链接是推广链接，点击后会在新标签页打开对应品牌的网站。链接中的推广参数用于让品牌方识别访问来自本站，不包含你的个人信息。离开本站后，你在第三方网站上的注册、付款与使用行为，适用该网站自己的隐私政策与服务条款，本站无法控制也不对其负责。推广关系说明见<a href="/disclosure/">推广披露</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-mail">
+    <div class="sec-head"><h2 id="h-mail">读者来信</h2></div>
+    <p>当你通过<a href="/contact/">联系页面</a>公布的邮箱给我们写信时，我们会收到你的邮箱地址和你在信中提供的内容。这些信息只用于回复你和核实你反馈的问题，不会出售或提供给第三方，也不会用于营销。更正记录中不会公开反馈者的身份，除非你明确同意。</p>
+  </section>
+
+  <section aria-labelledby="h-rights">
+    <div class="sec-head"><h2 id="h-rights">你的选择</h2></div>
+    <ul>
+      <li>你可以在不提供任何个人信息的情况下浏览本站的全部内容与工具。</li>
+      <li>如果你曾来信并希望我们删除往来邮件中的信息，可以再次来信说明。</li>
+      <li>你可以选择不点击推广链接，自行搜索品牌官网访问。</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-change">
+    <div class="sec-head"><h2 id="h-change">政策更新</h2></div>
+    <p>本站的数据处理方式发生变化时（例如启用统计工具），会更新本页并修改下方日期。</p>
+    <p class="small muted">最后更新：<time datetime={SITE.launched}>{SITE.launched}</time> · 联系方式见<a href="/contact/">联系我们</a></p>
+  </section>
+</Base>

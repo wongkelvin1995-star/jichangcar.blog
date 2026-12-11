@@ -1,0 +1,104 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import Faq from '../components/Faq.astro';
+import { ALL_BRANDS, byCostPerGB, cyclePlans, brandUrl, yuan, gb, perGB, type Brand, type Plan } from '../lib/brands';
+import { faqSchema } from '../data/faq';
+import { SITE, abs } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const cost = byCostPerGB();
+// 按「每月实际用量」找最省钱的套餐：流量 ≥ 用量 的套餐里月付最低者
+const usage = [100, 200, 300, 500, 1000];
+const pick = (need: number) =>
+  ALL_BRANDS.map((b) => {
+    const p = cyclePlans(b).filter((x) => !x.limited && x.prices.monthly && (x.trafficGB || 0) >= need).sort((a, c) => a.prices.monthly! - c.prices.monthly! || (c.trafficGB || 0) - (a.trafficGB || 0))[0];
+    return p ? { b, p } : null;
+  }).filter(Boolean).sort((a, c) => a!.p.prices.monthly! - c!.p.prices.monthly! || (c!.p.trafficGB || 0) - (a!.p.trafficGB || 0)).slice(0, 5) as { b: Brand; p: Plan }[];
+const usageRows = usage.map((u) => ({ u, rows: pick(u) }));
+// 年付相对月付的折扣
+const yearly = ALL_BRANDS.flatMap((b) => cyclePlans(b).filter((p) => p.prices.monthly && p.prices.yearly).map((p) => p.prices.yearly! / (p.prices.monthly! * 12)));
+const y80 = yearly.filter((r) => Math.abs(r - 0.8) < 0.006).length;
+const y85 = yearly.filter((r) => Math.abs(r - 0.85) < 0.006).length;
+const noYearly = ALL_BRANDS.filter((b) => !cyclePlans(b).some((p) => p.prices.yearly)).length;
+const title = `性价比机场推荐 ${SITE.year}：按每 GB 成本与实际用量找划算的机场｜机场车`;
+const description = `性价比机场推荐专题：用每 GB 成本和「按用量找最低月付」两种方法比较 ${N} 家机场套餐，列出 100–1000 GB 各用量档的最低价套餐与年付折扣统计，数据可复算，未计优惠码。`;
+const faq = [
+  { q: '每 GB 成本最低的机场就是性价比最高的吗？', a: '只对用得完流量的人成立。每 GB 成本最低的通常是每月 1000 GB 以上的大流量档，月付上百元；如果你每月只用 150 GB，买它反而比入门档多花几倍。更实用的办法是先估出自己的月用量，再找「流量刚好够」的最低月付套餐，也就是本页第二张表的做法。' },
+  { q: '性价比高的机场速度和稳定性有保障吗？', a: '没有必然联系。本页只比较价格和流量，不涉及速度与稳定性。榜单里不少价格靠前的品牌在资料库中没有任何测速资料。价格划算只是入围条件，是否好用仍要在月付期内自己验证。' },
+  { q: '用了优惠码之后排名会变吗？', a: '可能会。资料库里多数品牌有 8 折或 9 折的优惠码，个别为 7 折，且适用套餐各不相同。因为优惠码的有效期和适用范围随时会变，本站统一按标价计算。你可以在品牌资料页查到优惠码后，用同样的算式自己重算一遍。' },
+];
+const schema = [faqSchema(faq, abs('/value/#faq'))];
+---
+<Base title={title} description={description} path="/value/" crumbs={[{ name: '性价比机场推荐', href: '/value/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Value</span>
+    <h1>性价比机场推荐：按每 GB 成本和实际用量来算</h1>
+    <p class="lead">「性价比」是机场推荐里少数能算清楚的事。这个专题用两种算法比较资料库 {N} 家品牌的常规周期套餐：一种看流量单价，一种看「在你的用量下最少花多少」。所有数字来自资料库（核实日期 {SITE.dataDate}），未计优惠码。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-two">
+    <div class="sec-head"><h2 id="h-two">两种算法，答案常常不一样</h2></div>
+    <p><strong>算法一：每 GB 成本</strong> = 月付价 ÷ 每月流量。它衡量流量的单价，适合比较大流量套餐。</p>
+    <p><strong>算法二：按用量找最低月付</strong>。先确定自己每月大概用多少 GB，在所有流量不低于这个数的套餐里找月付最低的。它衡量的是你实际要掏的钱。</p>
+    <p>举个资料库里的例子：按算法一，{cost[0].name}的「{cost[0].derived.bestCostPerGBPlan}」每 GB 只要 {perGB(cost[0].derived.bestCostPerGB)}，是 {N} 家里最低的；但这一档每月 {gb(cost[0].derived.maxMonthlyGB)}，对每月只用 100 GB 的人来说，下面第二张表里 ¥{usageRows[0].rows[0].p.prices.monthly} 的套餐才是更省钱的选择。不知道自己用多少流量，可以先看<a href="/articles/meiyue-liuliang-gusuan/">每月需要多少流量</a>。</p>
+  </section>
+
+  <section id="per-gb" aria-labelledby="h-pergb">
+    <div class="sec-head"><h2 id="h-pergb">算法一：每 GB 成本最低的 12 个品牌</h2><a class="more" href="/ranking/#value">完整榜单 →</a></div>
+    <div class="table-wrap">
+      <table>
+        <caption>周期套餐最低每 GB 成本（从低到高）</caption>
+        <thead><tr><th scope="col" class="r">序</th><th scope="col">品牌</th><th scope="col">取值套餐</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">月付</th><th scope="col" class="r">每 GB 成本</th></tr></thead>
+        <tbody>
+          {cost.slice(0, 12).map((b, i) => { const p = cyclePlans(b).find((x) => x.name === b.derived.bestCostPerGBPlan)!; return (
+            <tr><td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{p.name}</td><td class="r num">{gb(p.trafficGB)}</td><td class="r num">{yuan(p.prices.monthly)}</td><td class="r num">{perGB(b.derived.bestCostPerGB)}</td></tr>
+          ); })}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">这张表里的套餐每月流量都在 {Math.min(...cost.slice(0, 12).map((b) => cyclePlans(b).find((x) => x.name === b.derived.bestCostPerGBPlan)!.trafficGB || 0))} GB 以上。它们的共同点是「量大单价低」，适合多人共用或重度使用者。</p>
+  </section>
+
+  <section id="by-usage" aria-labelledby="h-usage">
+    <div class="sec-head"><h2 id="h-usage">算法二：按每月用量找最低月付</h2></div>
+    <p>下表对每个用量档，列出资料库中「每月流量不低于该用量」的常规周期套餐里月付最低的 5 个（同价时流量多者在前）。这更接近多数人实际的购买决策。</p>
+    {usageRows.map(({ u, rows }) => (
+      <div class="table-wrap">
+        <table>
+          <caption>每月用量约 {u} GB：月付最低的 5 个套餐</caption>
+          <thead><tr><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">月付</th><th scope="col" class="r">年付</th><th scope="col">测速资料</th></tr></thead>
+          <tbody>
+            {rows.map(({ b, p }) => (
+              <tr><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{p.name}</td><td class="r num">{gb(p.trafficGB)}</td><td class="r num">{yuan(p.prices.monthly)}</td><td class="r num">{p.prices.yearly ? yuan(p.prices.yearly) : '—'}</td><td>{b.tests.length ? '有（非本站实测）' : '暂无'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))}
+    <p class="small muted">想换一个用量数字或再加上地区、线路条件，用<a href="/selector/">智能机场筛选器</a>选「价格优先」即可得到同样口径的结果。</p>
+  </section>
+
+  <section aria-labelledby="h-yearly">
+    <div class="sec-head"><h2 id="h-yearly">年付到底省多少</h2></div>
+    <p>资料库里共有 {yearly.length} 个同时标了月付价和年付价的周期套餐。把年付价除以月付价的 12 倍，可以得到年付的实际折扣：其中 {y80} 个正好是 8 折，{y85} 个是 85 折，这两档占了大多数；另有 {noYearly} 家品牌的周期套餐在资料里没有列出年付价。</p>
+    <p>也就是说，年付比逐月续费一年大约省 15%–20%。这笔折扣的对价是：一次付清一年的费用，而多数品牌的退款条款写的是「以客服答复为准」。对刚接触一家品牌的人，先月付验证一两个月，再决定是否年付，损失的折扣很有限，避免的风险却不小。相关提示见<a href="/risk/">机场风险观察</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-trap">
+    <div class="sec-head"><h2 id="h-trap">算性价比时的常见误区</h2></div>
+    <ul>
+      <li><strong>拿年付小包的折月价和常规套餐比。</strong>年付小包每月只有 40–80 GB，折月价低是因为流量少，两者不是同一种商品。年付小包的比较见<a href="/budget/">便宜机场推荐</a>。</li>
+      <li><strong>忽略流量不结转。</strong>周期套餐按周期重置，不少品牌明确写明未用完不结转。常年只用一半流量，实际每 GB 成本就是标价的两倍。</li>
+      <li><strong>把限时档当常规价。</strong>个别品牌有限时或活动档，本站不把它们计入入门月付口径，并在价格表里标出。</li>
+      <li><strong>只看价格不看限制。</strong>设备数限制、倍率、退款政策、订阅获取方式都会影响实际价值，下单前看一眼<a href="/providers/">品牌资料页</a>的「限制」一节。</li>
+    </ul>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="sec-head"><h2 id="h-faq">性价比机场常见问题</h2></div>
+    <Faq items={faq} />
+    <p class="small muted">相关页面：<a href="/pricing/">机场价格对比表</a> · <a href="/ranking/">机场排行榜</a> · <a href="/articles/jichang-jiage-duibi-suanfa/">机场价格对比的三种算法</a></p>
+  </section>
+</Base>

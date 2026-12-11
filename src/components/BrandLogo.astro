@@ -1,0 +1,10 @@
+---
+import type { Brand } from '../lib/brands';
+interface Props { brand: Brand; size?: number; eager?: boolean }
+const { brand, size = 48, eager = false } = Astro.props;
+---
+{brand.logo ? (
+  <img src={brand.logo} alt={`${brand.name}品牌标识`} width={size} height={size} loading={eager ? 'eager' : 'lazy'} decoding="async" class="logo-sm" style={`width:${size}px;height:${size}px`} />
+) : (
+  <span class="logo-sm" aria-hidden="true" style={`width:${size}px;height:${size}px;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:${Math.round(size * 0.42)}px`}>{brand.name.slice(0, 1)}</span>
+)}

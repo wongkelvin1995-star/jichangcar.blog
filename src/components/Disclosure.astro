@@ -1,0 +1,14 @@
+---
+// 披露模块：推荐、排行、对比及任何含推广链接的页面开头使用。
+import { DISCLOSURE } from '../data/site';
+interface Props { variant?: 'full' | 'article' }
+const { variant = 'full' } = Astro.props;
+---
+<aside class="note" aria-label="推广关系披露">
+  {variant === 'article' && <p><strong>披露：</strong>本站的品牌资料页含推广链接，你通过这些链接注册或购买时本站可能获得返利；文章正文不放推广链接。本站没有独立实测，引用的测速资料均注明来源。<a href="/disclosure/">完整披露</a></p>}
+  {variant === 'full' && (
+    <p>
+      <strong>披露：</strong>{DISCLOSURE.aff}品牌展示顺序为编辑展示顺序，不是速度或性能排名；本站目前没有独立实测，也不给任何品牌打分。<a href="/disclosure/">完整披露</a>
+    </p>
+  )}
+</aside>

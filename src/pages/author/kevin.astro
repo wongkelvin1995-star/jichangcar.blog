@@ -1,0 +1,112 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getArticles, articleUrl, CATEGORIES } from '../../lib/content';
+import { SITE, abs, iso } from '../../data/site';
+
+const A = SITE.author;
+const posts = await getArticles();
+const title = '关于凯文｜机场车作者：网络爱好者与高速网络选购内容编辑';
+const description = '了解机场车作者凯文：一名网络爱好者，在本站负责机场品牌资料整理、Mbps 与带宽知识解读、套餐价格对比和编辑标准；本页同时说明资料核查方法、评价体系与推广链接关系。';
+const pageUrl = abs(A.path);
+// 作者页自带完整 @graph（ProfilePage + Person），依据作者资料库 10.3
+const schema = [
+  {
+    '@type': 'Person',
+    '@id': `${pageUrl}#person`,
+    name: A.name,
+    alternateName: A.alternateName,
+    url: pageUrl,
+    image: abs(A.avatar),
+    description: A.bioShort,
+    jobTitle: A.jobTitle,
+    knowsAbout: [...A.knowsAbout],
+  },
+];
+---
+<Base title={title} description={description} path={A.path} crumbs={[{ name: '作者：凯文', href: A.path }]} ogType="profile" ogImage={A.avatar} schema={schema} pageType="ProfilePage" pageExtra={{ mainEntity: { '@id': `${pageUrl}#person` }, dateCreated: iso(SITE.launched) }}>
+  <article>
+    <header>
+      <picture>
+        <source srcset="/images/author/kevin-avatar.webp" type="image/webp" />
+        <img src={A.avatar} alt="作者凯文的头像" width="160" height="160" style="border-radius:50%;margin-bottom:14px" />
+      </picture>
+      <h1>凯文 · 机场车的机场推荐与网络性能内容作者</h1>
+      <p class="lead">{A.bioShort}</p>
+      <p class="byline"><span>身份：{A.role}</span></p>
+    </header>
+
+    <section aria-labelledby="h-about">
+      <div class="sec-head"><h2 id="h-about">关于凯文</h2></div>
+      <p>凯文是一名网络爱好者，关注机场服务、网络加速技术及互联网连接体验，也是机场车的作者与编辑。在机场车，凯文的工作围绕一个问题展开：一个普通读者想找一家速度够用、价格合适的机场时，手边应该有哪些可以核对的资料。</p>
+      <p>围绕这个问题，凯文在本站主要做三类内容。第一类是品牌资料：把各家机场的套餐价格、每月流量、线路类型、节点地区、客户端支持、付款与退款政策逐项整理出来，注明资料来源和核实日期，缺的字段如实写「暂无公开资料」。第二类是比较工具：价格对比表、按公开指标计算的排行榜，以及按预算、流量和速度档位筛选的工具，算式都写在页面上，读者可以自己复算。第三类是知识解读：Mbps 与 MB/s 的换算、带宽与流量的区别、延迟与抖动的含义、IEPL 和 IPLC 等线路名词，目的是让没有技术背景的读者也能看懂套餐页和测速图上的数字。</p>
+      <p>在资料处理上，凯文的做法是先读原始资料，再下结论。来自品牌方的宣传信息一律标注为品牌宣称；资料方或品牌方提供的测速数据，逐条注明提供方、日期和测试环境；没有经过实际测试的内容，不使用「实测」一类的说法。机场车目前没有独立的测试资料，所以站内所有品牌的评分都显示「暂无评分」，速度与稳定性也不发布排名。</p>
+      <p>凯文同样重视推广关系的透明。站内的品牌官网链接是推广链接，读者通过链接注册或购买时本站可能获得返利，这一点在相关页面都以清晰的方式告知读者。最终的选择权始终在读者手里，本站提供的是资料与方法，而不是替读者做决定。</p>
+    </section>
+
+    <section aria-labelledby="h-areas">
+      <div class="sec-head"><h2 id="h-areas">在本站的研究领域</h2></div>
+      <div class="grid g3">
+        <div class="card"><h3>机场推荐与选购</h3><p class="small">按用途、预算和流量梳理选购顺序，见<a href="/buying-guide/">机场选购指南</a>。</p></div>
+        <div class="card"><h3>机场品牌资料研究</h3><p class="small">整理并标注品牌的套餐、线路与政策资料，见<a href="/providers/">品牌资料库</a>。</p></div>
+        <div class="card"><h3>套餐价格与性价比分析</h3><p class="small">月付、年付折月价、每 GB 成本的算法与对比，见<a href="/pricing/">价格对比表</a>。</p></div>
+        <div class="card"><h3>网络延迟及速度分析</h3><p class="small">Mbps、带宽、延迟、抖动的解读，见<a href="/network/">网络性能研究中心</a>。</p></div>
+        <div class="card"><h3>网络节点质量研究</h3><p class="small">节点延迟与测速记录的整理和读法，见<a href="/speed-test/">机场测速记录</a>。</p></div>
+        <div class="card"><h3>服务运营风险观察</h3><p class="small">可核实的风险信号与应对办法，见<a href="/risk/">机场风险观察</a>。</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-idea">
+      <div class="sec-head"><h2 id="h-idea">内容创作理念</h2></div>
+      <ul>
+        <li><strong>方法：</strong>品牌资料整理、价格对比、技术知识解读。可验证的测试资料目前暂无，有了之后才会对外使用。</li>
+        <li><strong>对象：</strong>不同预算、设备及使用场景的读者。</li>
+        <li><strong>原则：</strong>重视资料来源、信息时效性、推荐依据与商业关系透明度；不仅凭宣传内容或推广收益判断服务质量。</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-check">
+      <div class="sec-head"><h2 id="h-check">资料核查方法</h2></div>
+      <p>核查的字段包括品牌名称、注册入口、套餐价格、流量额度、节点地区及数量、线路类型、协议、客户端兼容性、客服渠道、退款政策和优惠码。每个字段区分来源类型：品牌宣称、资料方提供、品牌方提供的测试数据。资料状态分为已核实、品牌宣称、资料已过期、暂无公开资料，并按字段设置 30 至 180 天不等的复核周期。完整说明见<a href="/methodology/">评测方法与数据来源</a>。</p>
+    </section>
+
+    <section aria-labelledby="h-score">
+      <div class="sec-head"><h2 id="h-score">推荐评价体系</h2></div>
+      <p>评价模型满分 100 分，分为网络稳定性（25）、节点及线路质量（20）、套餐性价比（20）、客户端兼容性（10）、服务可靠性（10）、客服与售后（10）、信息透明度（5）七个维度。评分只依据可验证的资料，资料不足的维度显示「待评估」，七个维度没有全部完成评估就不给总分。由于目前没有可引用的测试资料，<strong>所有品牌的总分均为「暂无评分」</strong>；推广合作与返利不影响评分与榜单排序。</p>
+    </section>
+
+    <section aria-labelledby="h-edit">
+      <div class="sec-head"><h2 id="h-edit">编辑审核标准</h2></div>
+      <p>文章围绕读者的真实问题展开，一篇解决一个主要问题；价格、节点、测速与运营状态注明资料时间；优势与限制都写；发布时间为首次公开的实际日期，最后更新只在实质更新时变更。详见<a href="/editor/">编辑介绍与编辑规范</a>。</p>
+    </section>
+
+    <section aria-labelledby="h-disc">
+      <div class="sec-head"><h2 id="h-disc">推广关系披露</h2></div>
+      <ul>
+        <li><strong>推广返利：</strong>站内品牌的官网链接为推广链接，读者通过链接注册或购买时，本站可能获得返利。</li>
+        <li><strong>因此：</strong>本站不使用「独立评测」「无利益关系」等说法；展示顺序、榜单与返利的关系见<a href="/disclosure/">推广披露</a>。</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-corr">
+      <div class="sec-head"><h2 id="h-corr">内容纠错机制</h2></div>
+      <p>读者可以通过本站公开的联系方式指出文章中的错误或过期信息。收到反馈后先核实；确认有误则更正正文，并注明更正日期与更正内容；属于实质更新的，同步更新「最后更新」时间。品牌方提出异议时，同样以可核实资料为准处理。更正记录公开在<a href="/editor/#corrections">编辑规范</a>页。</p>
+    </section>
+
+    <section aria-labelledby="h-posts">
+      <div class="sec-head"><h2 id="h-posts">凯文发布与编辑的文章</h2><a class="more" href="/articles/">文章中心 →</a></div>
+      {posts.length ? (
+        <ul class="post-list">
+          {posts.map((p) => (
+            <li><h3><a href={articleUrl(p)}>{p.data.title}</a></h3><p class="meta"><span class="tag">{CATEGORIES[p.data.category].label}</span> 发布 <time datetime={iso(p.data.publishedAt)}>{p.data.publishedAt}</time></p></li>
+          ))}
+        </ul>
+      ) : <p class="muted">暂无已发布的文章。</p>}
+    </section>
+
+    <section aria-labelledby="h-contact">
+      <div class="sec-head"><h2 id="h-contact">联系方式</h2></div>
+      <p>邮箱：<a href={`mailto:${A.email}`}>{A.email}</a>。纠错与反馈的提交方法见<a href="/contact/">联系我们</a>。</p>
+      <p class="small muted">作者资料最后更新：<time datetime={SITE.launched}>{SITE.launched}</time></p>
+    </section>
+  </article>
+</Base>

@@ -1,0 +1,148 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import SpeedTable from '../components/SpeedTable.astro';
+import { ALL_BRANDS, byCostPerGB, byMinMonthly, byCheapestYearly, withLatency, withBrandSpeed, withoutTests, speedEvidence, brandUrl, yuan, gb, perGB, type Brand, type BrandSpeedRegion } from '../lib/brands';
+import { SITE, abs } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const title = `机场排行榜 ${SITE.year}：性价比、入门价与年付价榜单（可复算）｜机场车`;
+const description = `机场排行榜只使用可复算的公开指标：每 GB 成本、入门月付价、最低年付价，覆盖 ${N} 家品牌；速度与稳定性因缺少可比数据，仅列出带来源的记录，不发布排名。`;
+const cost = byCostPerGB();
+const starter = ALL_BRANDS.filter((b) => b.derived.minMonthly && b.derived.minMonthlyGB).map((b) => ({ b, v: b.derived.minMonthly! / b.derived.minMonthlyGB! })).sort((a, b) => a.v - b.v);
+const cheapM = byMinMonthly();
+const cheapY = byCheapestYearly();
+const lat = withLatency().map((b) => ({ b, t: speedEvidence(b).latency! })).sort((a, b) => b.t.responseRate! - a.t.responseRate! || a.t.avgMs! - b.t.avgMs!);
+const bsp = withBrandSpeed();
+const name = (b: Brand) => b.name;
+const schema = [
+  { '@type': 'ItemList', '@id': abs('/ranking/#value'), name: '机场性价比排行榜（按周期套餐最低每 GB 成本）', numberOfItems: cost.length, itemListOrder: 'https://schema.org/ItemListOrderAscending', itemListElement: cost.slice(0, 10).map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: abs(brandUrl(b)) })) },
+];
+---
+<Base title={title} description={description} path="/ranking/" crumbs={[{ name: '机场排行榜', href: '/ranking/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Ranking</span>
+    <h1>机场排行榜：只按可复算的指标排序</h1>
+    <p class="lead">排行榜最容易被做成软广。这一页的规则很简单：每张榜单都写明排序指标和算式，数据全部来自品牌资料库（核实日期 {SITE.dataDate}），你可以拿<a href="/pricing/">价格对比表</a>自己复算；指标不够的，就不排。</p>
+  </header>
+  <Disclosure />
+  <nav class="panel" aria-label="本页榜单">
+    <strong>本页榜单：</strong><a href="#value">性价比榜（最低每 GB 成本）</a> · <a href="#starter">入门档性价比榜</a> · <a href="#monthly">入门月付价榜</a> · <a href="#yearly">最低年付价榜</a> · <a href="#speed">速度：为什么不排名</a> · <a href="#stable">稳定性：为什么不排名</a>
+  </nav>
+
+  <section id="value" aria-labelledby="h-value">
+    <div class="sec-head"><h2 id="h-value">性价比排行榜：周期套餐最低每 GB 成本</h2></div>
+    <p><strong>指标：</strong>每 GB 成本 = 月付价 ÷ 每月流量（GB），取每个品牌常规周期套餐中最低的一档。<strong>范围：</strong>{N} 家；年付小包、不限时流量包、独享线路不参与；未计优惠码。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>性价比榜（每 GB 成本从低到高；并列时按资料库顺序）</caption>
+        <thead><tr><th scope="col" class="r">名次</th><th scope="col">品牌</th><th scope="col">取值套餐</th><th scope="col" class="r">每 GB 成本</th><th scope="col" class="r">该品牌最高档流量</th><th scope="col">线路（品牌标注）</th><th scope="col">测速资料</th></tr></thead>
+        <tbody>
+          {cost.map((b, i) => (
+            <tr><td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{name(b)}</a></th><td>{b.derived.bestCostPerGBPlan}</td><td class="r num">{perGB(b.derived.bestCostPerGB)}</td><td class="r num">{gb(b.derived.maxMonthlyGB)}</td><td>{b.lineTags.filter((t) => ['IEPL', 'IPLC', 'BGP', '中转'].includes(t)).join(' / ') || '—'}</td><td>{b.tests.length ? '有' : '暂无'}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">怎么读：排在前 10 位的都是各品牌流量最大或接近最大的档位，每月 {Math.min(...cost.slice(0, 10).map((b) => b.plans.find((p) => p.name === b.derived.bestCostPerGBPlan)!.trafficGB || 0))} GB 以上，月付 ¥{Math.min(...cost.slice(0, 10).map((b) => b.plans.find((p) => p.name === b.derived.bestCostPerGBPlan)!.prices.monthly || 0))}–{Math.max(...cost.slice(0, 10).map((b) => b.plans.find((p) => p.name === b.derived.bestCostPerGBPlan)!.prices.monthly || 0))}。如果你每月只用一两百 GB，这张榜对你意义不大，请看下一张。</p>
+  </section>
+
+  <section id="starter" aria-labelledby="h-starter">
+    <div class="sec-head"><h2 id="h-starter">入门档性价比榜：最便宜那一档的每 GB 成本</h2></div>
+    <p><strong>指标：</strong>入门档每 GB 成本 = 最低月付价 ÷ 该档每月流量。限时/活动档不作为入门档。这张榜更贴近多数人的实际购买。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>入门档每 GB 成本（从低到高，列前 15 位）</caption>
+        <thead><tr><th scope="col" class="r">名次</th><th scope="col">品牌</th><th scope="col">入门套餐</th><th scope="col" class="r">月付</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">每 GB 成本</th></tr></thead>
+        <tbody>
+          {starter.slice(0, 15).map(({ b, v }, i) => (
+            <tr><td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{name(b)}</a></th><td>{b.derived.minMonthlyPlan}</td><td class="r num">{yuan(b.derived.minMonthly)}</td><td class="r num">{gb(b.derived.minMonthlyGB)}</td><td class="r num">¥{v.toFixed(3)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="monthly" aria-labelledby="h-monthly">
+    <div class="sec-head"><h2 id="h-monthly">入门月付价榜：每月最少花多少</h2></div>
+    <p><strong>指标：</strong>常规周期套餐的最低月付价；价格相同时每月流量多者在前。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>入门月付价（从低到高，列前 15 位）</caption>
+        <thead><tr><th scope="col" class="r">名次</th><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col" class="r">月付</th><th scope="col" class="r">每月流量</th><th scope="col">限时/活动档（不计入）</th></tr></thead>
+        <tbody>
+          {cheapM.slice(0, 15).map((b, i) => (
+            <tr><td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{name(b)}</a></th><td>{b.derived.minMonthlyPlan}</td><td class="r num">{yuan(b.derived.minMonthly)}</td><td class="r num">{gb(b.derived.minMonthlyGB)}</td><td>{b.derived.limitedMonthly ? `${b.derived.limitedMonthly.name} ${yuan(b.derived.limitedMonthly.price)}` : '—'}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="yearly" aria-labelledby="h-yearly">
+    <div class="sec-head"><h2 id="h-yearly">最低年付价榜：一年最少花多少</h2></div>
+    <p><strong>指标：</strong>品牌所有按年计价套餐中的最低价（多为「年付小包」），并列出折合每月价格与每月流量。年付小包流量少，请结合用量判断。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>最低年付价（从低到高，列前 15 位）</caption>
+        <thead><tr><th scope="col" class="r">名次</th><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col" class="r">年付</th><th scope="col" class="r">折合每月</th><th scope="col" class="r">每月流量</th></tr></thead>
+        <tbody>
+          {cheapY.slice(0, 15).map((b, i) => (
+            <tr><td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{name(b)}</a></th><td>{b.derived.cheapestYearlyPlan}</td><td class="r num">{yuan(b.derived.cheapestYearly)}</td><td class="r num">¥{b.derived.cheapestYearlyPerMonth!.toFixed(2)}</td><td class="r num">{gb(b.derived.cheapestYearlyGB)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="speed" aria-labelledby="h-speed">
+    <div class="sec-head"><h2 id="h-speed">速度排行榜：目前不发布，原因与现有数据</h2></div>
+    <p>一张站得住的速度榜，需要同一时段、同一网络环境、同一工具、对每家多次测量后取中位数。资料库现有的速度数据达不到这个条件：</p>
+    <ul>
+      <li>资料方站长的读数是<strong>每个节点测一次</strong>，测的节点、时刻各不相同，同一品牌不同日期的读数可以相差十几倍；</li>
+      <li>品牌方提供的测速由各品牌在不同日期自行完成，测的是 9 Gbps 测试线路上的带宽上限；</li>
+      <li>{withoutTests().length} 家品牌没有任何测速资料，排名会对它们不公平，也会误导读者。</li>
+    </ul>
+    <p>所以这里只把记录按原样列出，供你自己判断。它们<strong>不是排名</strong>。</p>
+    <SpeedTable />
+    <div class="table-wrap">
+      <table>
+        <caption>品牌方提供的测速：各地区平均速度中位数（Mbps；9 Gbps 测试线路，反映带宽上限；按品牌方测试日期先后排列）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col">测试日期</th><th scope="col" class="r">香港</th><th scope="col" class="r">台湾</th><th scope="col" class="r">日本</th><th scope="col" class="r">新加坡</th><th scope="col" class="r">美国</th></tr></thead>
+        <tbody>
+          {bsp.map((b) => ({ b, t: b.tests.find((t) => t.type === 'brand-speed')! })).sort((a, b) => a.t.when.localeCompare(b.t.when)).map(({ b, t }) => { const r = (n: string) => (t.regions as BrandSpeedRegion[]).find((x) => x.region === n)?.medianMbps.toLocaleString('en-US') ?? '—'; return (
+            <tr><th scope="row"><a href={brandUrl(b)}>{name(b)}</a></th><td>{t.when}</td><td class="r num">{r('香港')}</td><td class="r num">{r('台湾')}</td><td class="r num">{r('日本')}</td><td class="r num">{r('新加坡')}</td><td class="r num">{r('美国')}</td></tr>
+          ); })}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">完整记录与异常节点说明见<a href="/speed-test/">机场测速记录</a>；读法见<a href="/high-speed/">高速机场推荐</a>。</p>
+  </section>
+
+  <section id="stable" aria-labelledby="h-stable">
+    <div class="sec-head"><h2 id="h-stable">稳定性排行榜：目前不发布，原因与现有数据</h2></div>
+    <p>稳定性是「时间」上的指标，至少要有连续多日、覆盖晚高峰的记录才能比较。资料库里只有 {lat.length} 家品牌各一张延迟截图的整理结果，而且每家的测试时段都不一样（从凌晨 1 点到晚上 8 点），资料方明确注明「不宜直接横向比较」。下表按当次响应率排列，仅用于查阅，<strong>不构成稳定性排名</strong>。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>节点延迟截图整理（资料方站长提供；当次响应率从高到低）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col">测试时段（北京时间）</th><th scope="col" class="r">响应/统计节点</th><th scope="col" class="r">当次响应率</th><th scope="col" class="r">平均延迟</th></tr></thead>
+        <tbody>
+          {lat.map(({ b, t }) => (
+            <tr><th scope="row"><a href={brandUrl(b)}>{name(b)}</a></th><td>{t.when.replace(/（中国测试）/, '').replace(/北京时间\s*/, '')}</td><td class="r num">{t.responded}/{t.nodes}</td><td class="r num">{t.responseRate}%</td><td class="r num">{t.avgMs} ms</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">想自己判断稳定性，请看<a href="/stable/">稳定机场推荐</a>里的验证方法。</p>
+  </section>
+
+  <section aria-labelledby="h-rule">
+    <div class="sec-head"><h2 id="h-rule">榜单规则</h2></div>
+    <ul>
+      <li>所有榜单覆盖资料库全部 {N} 家品牌，使用同一算式，位置由数据决定。</li>
+      <li>推广返利不参与任何排序；本站不销售榜单位置。</li>
+      <li>价格为资料核实日（{SITE.dataDate}）的标价，未计优惠码；资料更新后榜单随数据自动重算，并在页面注明新的核实日期。</li>
+      <li>本站对所有品牌「暂无评分」，榜单名次不是评分，也不等于推荐强度。口径说明见<a href="/methodology/">评测方法与数据来源</a>。</li>
+    </ul>
+  </section>
+</Base>

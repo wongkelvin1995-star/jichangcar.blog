@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import SpeedTable from '../components/SpeedTable.astro';
+import TestRecord from '../components/TestRecord.astro';
+import { ALL_BRANDS, withLatency, withOwnerSpeed, withBrandSpeed, withoutTests, brandUrl, SHOT_SIZE } from '../lib/brands';
+import { SITE } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const title = `机场测速记录 ${SITE.year}：Mbps 读数、节点延迟与数据来源｜机场车`;
+const description = `机场测速记录汇总：${withOwnerSpeed().length} 家品牌的单次 Mbps 测速读数、${withLatency().length} 家的节点延迟截图整理、${withBrandSpeed().length} 家的品牌方测速，逐条标注测试日期、环境、工具与来源；本站暂无独立实测。`;
+const lat = withLatency();
+const own = withOwnerSpeed();
+const bsp = withBrandSpeed();
+const none = withoutTests();
+---
+<Base title={title} description={description} path="/speed-test/" crumbs={[{ name: '机场测速记录', href: '/speed-test/' }]}>
+  <header>
+    <span class="kicker">Speed Test Records</span>
+    <h1>机场测速记录：Mbps 读数、节点延迟与数据来源</h1>
+    <p class="lead">这一页收集资料库里全部的测速与延迟记录。先把最重要的一句话放在前面：<strong>机场车目前没有独立实测</strong>，下面每一条数据都来自资料方或品牌方，本站只做整理、标注来源，并原样保留资料里的限制说明。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-over">
+    <div class="sec-head"><h2 id="h-over">数据概览与来源分类</h2></div>
+    <div class="statline">
+      <div class="stat"><b>{own.length}</b><span>家有资料方站长的单次测速读数</span></div>
+      <div class="stat"><b>{lat.length}</b><span>家有节点延迟截图整理</span></div>
+      <div class="stat"><b>{bsp.length}</b><span>家有品牌方提供的测速</span></div>
+      <div class="stat"><b>{none.length}</b><span>家暂无任何测速资料</span></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption>三类数据的区别</caption>
+        <thead><tr><th scope="col">类别</th><th scope="col">谁提供</th><th scope="col">测了什么</th><th scope="col">能说明什么</th><th scope="col">不能说明什么</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">单次测速读数</th><td>资料方站长</td><td>单个节点的下载、上传、延迟、抖动（IPCheck.ing 等工具）</td><td>那一刻该节点在该环境下能跑到多少 Mbps</td><td>长期速度、晚高峰表现、其他节点的速度</td></tr>
+          <tr><th scope="row">节点延迟截图整理</th><td>资料方站长</td><td>客户端里显示的各节点延迟（ms）</td><td>那一刻有多少节点响应、各地区延迟是否整齐</td><td>带宽与下载速度、长期在线率、真实往返延迟</td></tr>
+          <tr><th scope="row">品牌方测速</th><td>品牌方</td><td>9 Gbps 测试线路上各地区节点的平均速度中位数、TLS 延迟</td><td>节点的带宽上限、地区之间的差距、哪些节点异常</td><td>家用宽带下的实际速度；数据本站无法复核</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>读这些数据的方法见<a href="/articles/jichang-cesu-tu-zenme-kan/">机场测速图怎么看</a>；单位换算见<a href="/network/mbps/">Mbps 换算工具</a>。本站计划中的测试方法与记录格式写在<a href="/methodology/">评测方法与数据来源</a>里。</p>
+  </section>
+
+  <section id="owner" aria-labelledby="h-owner">
+    <div class="sec-head"><h2 id="h-owner">单次测速读数（资料方站长提供）</h2></div>
+    <p>共 {own.length} 家品牌、{own.reduce((n, b) => n + b.tests.filter((t) => t.type === 'owner-speed').reduce((m, t) => m + (t.samples?.length || 0), 0), 0)} 条读数。测试地区与运营商多数未注明；每个节点只有一次读数，不能用最高的一条代表该品牌的长期速度。</p>
+    <SpeedTable />
+    {own.map((b) => b.tests.filter((t) => t.type === 'owner-speed').map((t) => <TestRecord brand={b} test={t} showBrand />))}
+  </section>
+
+  <section id="latency" aria-labelledby="h-lat">
+    <div class="sec-head"><h2 id="h-lat">节点延迟截图整理（资料方站长提供）</h2></div>
+    <p>共 {lat.length} 家品牌，每家各一个时段。测试地点均为「中国（未注明省市与运营商）」，读数是品牌客户端里显示的节点延迟，不含带宽。各家时段不同，资料方注明不宜直接横向比较。</p>
+    {lat.map((b) => b.tests.filter((t) => t.type === 'latency-chart').map((t) => (
+      <>
+        <TestRecord brand={b} test={t} showBrand />
+        {b.latencyShot && (
+          <figure>
+            <a href={b.latencyShot}><img class="shot" src={b.latencyShot} alt={`${b.name}节点延迟截图整理图（资料方站长提供，${t.when}）`} width={(SHOT_SIZE[b.slug] || [1330, 2000])[0]} height={(SHOT_SIZE[b.slug] || [1330, 2000])[1]} loading="lazy" decoding="async" style="max-width:min(100%,520px)" /></a>
+            <figcaption>资料原图：{b.name}节点延迟整理图，由资料方（jichangjiedian.blog）制作；图中「实测」为资料方用语，非本站实测。点击查看大图。</figcaption>
+          </figure>
+        )}
+      </>
+    )))}
+  </section>
+
+  <section id="brand" aria-labelledby="h-brand">
+    <div class="sec-head"><h2 id="h-brand">品牌方提供的测速</h2></div>
+    <p>共 {bsp.length} 家品牌。测试均使用 MiaoKo 测速机器人（32 线程）、珠海联通 9 Gbps 测试线路，测试日期从 2026-04 到 2026-09 不等。资料里的说明是：「测试线路带宽远高于一般家庭宽带，读数反映节点带宽上限，不代表日常使用速度」。</p>
+    {bsp.map((b) => b.tests.filter((t) => t.type === 'brand-speed').map((t) => <TestRecord brand={b} test={t} showBrand />))}
+  </section>
+
+  <section id="none" aria-labelledby="h-none">
+    <div class="sec-head"><h2 id="h-none">暂无测速资料的品牌（{none.length} 家）</h2></div>
+    <p>以下品牌在资料库中的测速一栏为「待观察」，本站也暂无实测。它们的套餐与线路资料仍然可查，但速度与稳定性目前无从判断：</p>
+    <p>{none.map((b, i) => <>{i > 0 && '、'}<a href={brandUrl(b)}>{b.name}</a></>)}。</p>
+  </section>
+
+  <section aria-labelledby="h-rules">
+    <div class="sec-head"><h2 id="h-rules">本站引用测速数据的规则</h2></div>
+    <ol>
+      <li><strong>来源分开标记。</strong>资料方提供、品牌方提供、本站实测三者不混用；品牌方的数据不会被写成本站实测。</li>
+      <li><strong>字段不全就写不全。</strong>每条记录应有日期、测试地区、节点地区、测试环境、工具、下载、上传、延迟和来源；资料没写的字段标注「资料未注明」。</li>
+      <li><strong>不拿单次最高值代表长期速度。</strong>同一品牌有多条读数时全部列出，包括低的那些。</li>
+      <li><strong>不做「实时监控」。</strong>页面上没有任何动态刷新的数字，所有读数都是带日期的历史记录。</li>
+      <li><strong>30 天复核周期。</strong>测速与延迟数据超过周期未更新的，会标注原始日期，不会改日期冒充新数据。</li>
+    </ol>
+    <p class="small muted">本页共覆盖 {N} 家品牌的测速资料状态；最后更新 <time datetime={SITE.launched}>{SITE.launched}</time>。</p>
+  </section>
+</Base>

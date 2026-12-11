@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content';
+import { SITE, DISCLOSURE } from '../data/site';
+import { ALL_BRANDS, withoutTests } from '../lib/brands';
+
+interface Props { path: string }
+const { path } = Astro.props;
+const posts = (await getCollection('articles', (a) => !a.data.draft))
+  .sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt) || a.id.localeCompare(b.id))
+  .filter((a) => `/articles/${a.id}/` !== path)
+  .slice(0, 6);
+const quick = [
+  { href: '/selector/', label: '智能机场筛选器', desc: '按预算、流量、地区与速度档位筛选' },
+  { href: '/pricing/', label: '机场价格对比表', desc: '月付、年付折月价与每 GB 成本' },
+  { href: '/ranking/', label: '机场排行榜', desc: '只按可复算的公开指标排序' },
+  { href: '/speed-test/', label: '机场测速记录', desc: '逐条标注来源、日期与测试环境' },
+  { href: '/network/mbps/', label: 'Mbps 换算工具', desc: 'Mbps ↔ MB/s 与下载耗时估算' },
+].filter((q) => q.href !== path);
+---
+<aside class="side" aria-label="侧边栏">
+  <section class="box">
+    <h2>推广披露</h2>
+    <div class="in">
+      <p class="small">{DISCLOSURE.short}</p>
+      <p class="small"><a href="/disclosure/">查看完整披露</a></p>
+    </div>
+  </section>
+  <section class="box">
+    <h2>选购工具</h2>
+    <div class="in">
+      <ul>
+        {quick.map((q) => (<li><a href={q.href}><strong>{q.label}</strong></a><br /><span class="small muted">{q.desc}</span></li>))}
+      </ul>
+    </div>
+  </section>
+  <section class="box">
+    <h2>资料状态</h2>
+    <div class="in">
+      <ul>
+        <li>品牌资料库：<strong>{ALL_BRANDS.length}</strong> 家</li>
+        <li>资料核实日期：<time datetime={SITE.dataDate}>{SITE.dataDate}</time>（资料方标注）</li>
+        <li>含测速或延迟资料：{ALL_BRANDS.length - withoutTests().length} 家</li>
+        <li>本站独立实测：<strong>暂无</strong></li>
+      </ul>
+      <p class="small"><a href="/methodology/">评测方法与数据来源</a></p>
+    </div>
+  </section>
+  {posts.length > 0 && (
+    <section class="box">
+      <h2>原创文章</h2>
+      <div class="in">
+        <ul>
+          {posts.map((p) => (<li><a href={`/articles/${p.id}/`}>{p.data.title}</a></li>))}
+        </ul>
+        <p class="small"><a href="/articles/">全部文章</a></p>
+      </div>
+    </section>
+  )}
+  <section class="box">
+    <h2>内容负责人</h2>
+    <div class="in">
+      <p class="small"><a href={SITE.author.path}><strong>凯文</strong></a>：{SITE.author.bioMinimal}</p>
+      <p class="small"><a href="/contact/">发现错误？联系纠错</a></p>
+    </div>
+  </section>
+</aside>

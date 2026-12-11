@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import { TERMS, WIKI_GROUPS, type Term } from '../data/wiki';
+import { SITE, abs } from '../data/site';
+
+const groups = (Object.keys(WIKI_GROUPS) as Term['group'][]).map((g) => ({ g, ...WIKI_GROUPS[g], terms: TERMS.filter((t) => t.group === g) }));
+const title = `机场知识百科：${TERMS.length} 个机场与网络名词解释（Mbps、IEPL、倍率等）｜机场车`;
+const description = `机场选购知识百科：用平实的语言解释 Mbps、MB/s、带宽、延迟、抖动、丢包率、IEPL、IPLC、BGP、倍率、年付小包、订阅链接等 ${TERMS.length} 个常见名词，帮助读者看懂机场套餐页与测速数据。`;
+const schema = [{
+  '@type': 'DefinedTermSet', '@id': abs('/wiki/#terms'), name: '机场选购知识百科', inLanguage: 'zh-CN',
+  hasDefinedTerm: TERMS.map((t) => ({ '@type': 'DefinedTerm', '@id': abs(`/wiki/#${t.id}`), name: t.term, description: t.def, url: abs(`/wiki/#${t.id}`) })),
+}];
+---
+<Base title={title} description={description} path="/wiki/" crumbs={[{ name: '机场知识百科', href: '/wiki/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Wiki</span>
+    <h1>机场选购知识百科</h1>
+    <p class="lead">机场套餐页和测速图里的名词不少，其中一些在行业里的用法并不统一。这里收录 {TERMS.length} 个选机场时最常遇到的词，按五个主题排列。定义依据公认的网络技术常识；凡是涉及品牌线路、速度的说法，都应当作品牌宣称看待。</p>
+    <nav class="panel" aria-label="词条索引">
+      {groups.map((gr) => (
+        <p style="margin:0 0 .4em"><strong><a href={`#g-${gr.g}`}>{gr.title}</a>：</strong>{gr.terms.map((t, i) => <>{i > 0 && ' · '}<a href={`#${t.id}`}>{t.term}</a></>)}</p>
+      ))}
+    </nav>
+  </header>
+
+  {groups.map((gr) => (
+    <section id={`g-${gr.g}`} aria-labelledby={`h-${gr.g}`}>
+      <div class="sec-head"><h2 id={`h-${gr.g}`}>{gr.title}</h2></div>
+      <p class="muted">{gr.intro}</p>
+      <dl>
+        {gr.terms.map((t) => (
+          <div class="card" id={t.id} style="margin-bottom:12px;scroll-margin-top:16px">
+            <dt><h3 style="margin:0 0 .3em">{t.term}{t.en && <span class="muted small" style="font-weight:400">　{t.en}</span>}</h3></dt>
+            <dd style="margin:0">{t.def}{t.more && <> <a href={t.more.href}>{t.more.label} →</a></>}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  ))}
+
+  <section aria-labelledby="h-next">
+    <div class="sec-head"><h2 id="h-next">看懂名词之后</h2></div>
+    <p>名词只是工具。想把它们用起来，可以按<a href="/buying-guide/">机场选购指南</a>的六个步骤走一遍；想系统了解速度、延迟与线路，请看<a href="/network/">网络性能研究中心</a>；有具体问题先查<a href="/faq/">常见问题</a>。发现词条解释有误，欢迎通过<a href="/contact/">联系页面</a>指出。</p>
+    <p class="small muted">最后更新：<time datetime={SITE.launched}>{SITE.launched}</time></p>
+  </section>
+</Base>

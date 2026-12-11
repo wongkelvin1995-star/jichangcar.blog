@@ -1,0 +1,11 @@
+# 适用于 Cloudflare Pages / Netlify 等支持 _headers 的静态托管；其他托管平台会忽略本文件。
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+/images/*
+  Cache-Control: public, max-age=2592000
+
+/favicon.svg
+  Cache-Control: public, max-age=2592000

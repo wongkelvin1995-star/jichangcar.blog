@@ -1,0 +1,137 @@
+---
+import Base from '../../layouts/Base.astro';
+import Faq from '../../components/Faq.astro';
+import { faqSchema } from '../../data/faq';
+import { abs } from '../../data/site';
+
+const title = 'Mbps 换算工具：Mbps 与 MB/s 互换、下载耗时与流量估算｜机场车';
+const description = 'Mbps 网络速度知识与在线工具：Mbps 与 MB/s 互相换算、按文件大小和带宽估算理论下载耗时、按码率和使用时长估算每月流量，附 100/300/500/1000 Mbps 对照表与算式说明。';
+const speeds = [10, 50, 100, 300, 500, 1000];
+const files = [1, 5, 10, 50];
+const fmt = (sec: number) => (sec >= 3600 ? `${Math.floor(sec / 3600)} 小时 ${Math.round((sec % 3600) / 60)} 分` : sec >= 60 ? `${Math.floor(sec / 60)} 分 ${Math.round(sec % 60)} 秒` : `${Math.round(sec)} 秒`);
+const bitrates = [2, 5, 15, 25];
+const faq = [
+  { q: '为什么运营商说 1000M 宽带，下载只有一百多 MB/s？', a: '因为单位不同。运营商说的 1000M 是 1000 Mbps（兆比特每秒），下载软件显示的是 MB/s（兆字节每秒），1 字节等于 8 比特，1000 ÷ 8 = 125，所以 125 MB/s 左右就是千兆宽带的理论满速，并没有少。' },
+  { q: '估算出来的下载时间为什么和实际不一样？', a: '工具给出的是理论值，假设全程以标称带宽传输。实际还要扣除协议开销（通常几个百分点到一成），并受下载源限速、线路拥堵、Wi-Fi 损耗影响。把理论值当作「最快也要这么久」来理解更合适。' },
+  { q: 'Mbps 和每月流量（GB）是什么关系？', a: 'Mbps 是速率，GB 是总量，关系是「速率 × 时间 = 总量」。以 8 Mbps 的码率连续播放 1 小时，消耗 8 × 3600 ÷ 8 ÷ 1000 = 3.6 GB。带宽高不会让你多耗流量，但更高的带宽往往让视频自动切到更高码率，流量也就用得更快。' },
+];
+const schema = [faqSchema(faq, abs('/network/mbps/#faq'))];
+---
+<Base title={title} description={description} path="/network/mbps/" crumbs={[{ name: '网络性能研究中心', href: '/network/' }, { name: 'Mbps 换算与估算工具', href: '/network/mbps/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Mbps Tools</span>
+    <h1>Mbps 网络速度：换算工具与下载、流量估算</h1>
+    <p class="lead">选机场时遇到的速度数字，一半的误会来自单位。这一页先把 Mbps 讲清楚，再提供三个小工具：单位换算、下载耗时估算、每月流量估算。工具只做算术，结果是理论值，不代表任何机场的实际速度。</p>
+  </header>
+
+  <section aria-labelledby="h-know">
+    <div class="sec-head"><h2 id="h-know">Mbps 是什么</h2></div>
+    <p><strong>Mbps</strong> 是 Megabits per second（兆比特每秒）的缩写，表示每秒传输多少个百万比特，用来描述带宽或传输速率。<strong>MB/s</strong> 是 Megabytes per second（兆字节每秒），表示每秒传输多少兆字节，下载软件、网盘客户端通常用它显示速度。</p>
+    <p>两者的换算只有一条规则：<strong>1 字节（Byte）= 8 比特（bit）</strong>，所以</p>
+    <div class="panel" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 40px;font-size:1.125rem"><strong class="num">MB/s = Mbps ÷ 8</strong><strong class="num">Mbps = MB/s × 8</strong></div>
+    <p style="margin-top:1em">注意大小写：小写 b 是比特，大写 B 是字节。「100M 宽带」「千兆」这类说法省略了单位，指的都是 Mbps。更大的单位 Gbps 等于 1000 Mbps。</p>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>常见带宽档位对照（理论值，未计协议开销）</caption>
+        <thead><tr><th scope="col">带宽</th><th scope="col" class="r">理论下载速度</th>{files.map((f) => <th scope="col" class="r">下载 {f} GB</th>)}</tr></thead>
+        <tbody>
+          {speeds.map((s) => (
+            <tr><th scope="row">{s} Mbps</th><td class="r num">{s / 8} MB/s</td>{files.map((f) => <td class="r num">{fmt((f * 1000 * 8) / s)}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">算式：耗时（秒）= 文件大小（GB）× 1000 × 8 ÷ 带宽（Mbps）。这里按 1 GB = 1000 MB 计算。</p>
+  </section>
+
+  <section id="convert" aria-labelledby="h-convert">
+    <div class="sec-head"><h2 id="h-convert">工具一：Mbps 与 MB/s 换算</h2></div>
+    <div class="tool">
+      <div class="row">
+        <div class="field"><label for="c-mbps">Mbps（兆比特每秒）</label><input type="number" id="c-mbps" min="0" step="any" value="100" inputmode="decimal" /></div>
+        <div class="field"><label for="c-mbs">MB/s（兆字节每秒）</label><input type="number" id="c-mbs" min="0" step="any" value="12.5" inputmode="decimal" /></div>
+      </div>
+      <output id="c-out" for="c-mbps c-mbs">100 Mbps = 12.5 MB/s</output>
+      <p class="small muted" style="margin:8px 0 0">修改任意一个输入框，另一个会自动换算。浏览器未启用 JavaScript 时，请参考上方对照表。</p>
+    </div>
+  </section>
+
+  <section id="download" aria-labelledby="h-download">
+    <div class="sec-head"><h2 id="h-download">工具二：下载速度与耗时理论估算</h2></div>
+    <div class="tool">
+      <div class="row">
+        <div class="field"><label for="d-size">文件大小</label><input type="number" id="d-size" min="0" step="any" value="10" inputmode="decimal" /></div>
+        <div class="field"><label for="d-unit">单位</label><select id="d-unit"><option value="1">MB</option><option value="1000" selected>GB</option></select></div>
+        <div class="field"><label for="d-speed">带宽（Mbps）</label><input type="number" id="d-speed" min="0" step="any" value="100" inputmode="decimal" /></div>
+        <div class="field"><label for="d-loss">预留开销</label><select id="d-loss"><option value="0">不预留（理论值）</option><option value="0.1" selected>预留 10%</option><option value="0.2">预留 20%</option></select></div>
+      </div>
+      <output id="d-out" for="d-size d-unit d-speed d-loss">10 GB，100 Mbps，预留 10% 开销：约 14 分 49 秒（有效速度约 11.25 MB/s）</output>
+      <p class="small muted" style="margin:8px 0 0">「预留开销」用来粗略扣除协议与加密的额外消耗，属于经验性的保守估计，并非实测数据。真实耗时还取决于下载源、线路拥堵与本地网络。</p>
+    </div>
+  </section>
+
+  <section id="traffic" aria-labelledby="h-traffic">
+    <div class="sec-head"><h2 id="h-traffic">工具三：每月流量估算</h2></div>
+    <p>流量（GB）= 码率（Mbps）× 时长（秒）÷ 8 ÷ 1000。视频的码率由平台和清晰度决定，各平台差别很大，下面的数字需要你按实际情况填写；不确定时，可以在播放器的「统计信息」里查看当前码率。</p>
+    <div class="tool">
+      <div class="row">
+        <div class="field"><label for="t-rate">平均码率（Mbps）</label><input type="number" id="t-rate" min="0" step="any" value="5" inputmode="decimal" /></div>
+        <div class="field"><label for="t-hours">每天使用（小时）</label><input type="number" id="t-hours" min="0" max="24" step="any" value="2" inputmode="decimal" /></div>
+        <div class="field"><label for="t-days">每月天数</label><input type="number" id="t-days" min="1" max="31" step="1" value="30" inputmode="numeric" /></div>
+      </div>
+      <output id="t-out" for="t-rate t-hours t-days">码率 5 Mbps，每天 2 小时，30 天：约 135 GB/月</output>
+    </div>
+    <div class="table-wrap narrow" style="margin-top:14px">
+      <table>
+        <caption>按假设码率估算的流量消耗（码率为示例假设，不是任何平台的官方数值）</caption>
+        <thead><tr><th scope="col">假设码率</th><th scope="col" class="r">每小时</th><th scope="col" class="r">每天 1 小时 × 30 天</th><th scope="col" class="r">每天 3 小时 × 30 天</th></tr></thead>
+        <tbody>
+          {bitrates.map((b) => (
+            <tr><th scope="row">{b} Mbps</th><td class="r num">{(b * 3600 / 8 / 1000).toFixed(2)} GB</td><td class="r num">{Math.round(b * 3600 * 30 / 8 / 1000)} GB</td><td class="r num">{Math.round(b * 3600 * 90 / 8 / 1000)} GB</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>算出每月用量后，可以到<a href="/selector/">智能机场筛选器</a>里把「每月流量至少」设成这个数，或者看<a href="/value/#by-usage">按用量找最低月付</a>的对照表。更细的估算思路见<a href="/articles/meiyue-liuliang-gusuan/">每月需要多少流量</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-read">
+    <div class="sec-head"><h2 id="h-read">把换算用在读测速数据上</h2></div>
+    <ul>
+      <li><strong>品牌方测速多用 MB/s。</strong>资料库里的品牌方测速写作「平均速度中位数 539 MB/s（约 4,309 Mbps）」。看到这类数字先乘以 8，再和以 Mbps 为单位的读数放在一起看。</li>
+      <li><strong>先比单位，再比条件。</strong>单位统一之后，还要确认测试线路和工具。9 Gbps 测试线路上的 4000 Mbps 与家用宽带上的 200 Mbps，不是同一种数字，见<a href="/articles/jichang-cesu-tu-zenme-kan/">机场测速图怎么看</a>。</li>
+      <li><strong>筛选档位用 Mbps。</strong>本站筛选器的 100/300/500/1000 档位单位都是 Mbps，表示的是你的目标，不是品牌承诺。</li>
+    </ul>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="sec-head"><h2 id="h-faq">Mbps 常见问题</h2></div>
+    <Faq items={faq} />
+    <p class="small muted">延伸阅读：<a href="/articles/mbps-mbs-huansuan/">Mbps 与 MB/s 的区别</a> · <a href="/gigabit/">千兆机场</a> · <a href="/network/">网络性能研究中心</a></p>
+  </section>
+
+  <script is:inline>
+    (function () {
+      function $(id) { return document.getElementById(id); }
+      function n(id) { var v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : null; }
+      function r(x, d) { var p = Math.pow(10, d); return Math.round(x * p) / p; }
+      function dur(s) { if (!isFinite(s)) return '无法计算'; if (s >= 86400) return Math.floor(s / 86400) + ' 天 ' + Math.round((s % 86400) / 3600) + ' 小时'; if (s >= 3600) return Math.floor(s / 3600) + ' 小时 ' + Math.round((s % 3600) / 60) + ' 分'; if (s >= 60) return Math.floor(s / 60) + ' 分 ' + Math.round(s % 60) + ' 秒'; return r(s, 1) + ' 秒'; }
+      $('c-mbps').addEventListener('input', function () { var v = n('c-mbps'); if (v === null) return; $('c-mbs').value = r(v / 8, 3); $('c-out').textContent = v + ' Mbps = ' + r(v / 8, 3) + ' MB/s'; });
+      $('c-mbs').addEventListener('input', function () { var v = n('c-mbs'); if (v === null) return; $('c-mbps').value = r(v * 8, 3); $('c-out').textContent = v + ' MB/s = ' + r(v * 8, 3) + ' Mbps'; });
+      function dl() {
+        var size = n('d-size'), unit = parseFloat($('d-unit').value), sp = n('d-speed'), loss = parseFloat($('d-loss').value);
+        if (size === null || sp === null || sp === 0) { $('d-out').textContent = '请输入大于 0 的文件大小和带宽'; return; }
+        var eff = sp * (1 - loss), sec = (size * unit * 8) / eff;
+        $('d-out').textContent = size + ' ' + (unit === 1 ? 'MB' : 'GB') + '，' + sp + ' Mbps' + (loss ? '，预留 ' + loss * 100 + '% 开销' : '（理论值）') + '：约 ' + dur(sec) + '（有效速度约 ' + r(eff / 8, 2) + ' MB/s）';
+      }
+      ['d-size', 'd-unit', 'd-speed', 'd-loss'].forEach(function (id) { $(id).addEventListener('input', dl); $(id).addEventListener('change', dl); });
+      function tr() {
+        var rate = n('t-rate'), h = n('t-hours'), d = n('t-days');
+        if (rate === null || h === null || d === null) { $('t-out').textContent = '请输入有效数字'; return; }
+        var gbv = (rate * h * 3600 * d) / 8 / 1000;
+        $('t-out').textContent = '码率 ' + rate + ' Mbps，每天 ' + h + ' 小时，' + d + ' 天：约 ' + r(gbv, gbv < 10 ? 1 : 0) + ' GB/月';
+      }
+      ['t-rate', 't-hours', 't-days'].forEach(function (id) { $(id).addEventListener('input', tr); });
+    })();
+  </script>
+</Base>

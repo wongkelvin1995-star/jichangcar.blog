@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import SpeedTable from '../components/SpeedTable.astro';
+import Faq from '../components/Faq.astro';
+import AffLink from '../components/AffLink.astro';
+import { ALL_BRANDS, withOwnerSpeed, withBrandSpeed, withoutTests, speedEvidence, brandUrl, yuan, gb, or } from '../lib/brands';
+import { faqSchema } from '../data/faq';
+import { SITE, abs } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const own = withOwnerSpeed();
+const bsp = withBrandSpeed();
+const TIERS = [100, 300, 500, 1000];
+const tierRows = TIERS.map((t) => ({
+  t,
+  owner: own.filter((b) => speedEvidence(b).ownerMax! >= t),
+  brand: bsp.filter((b) => !own.includes(b) && speedEvidence(b).brandMax! >= t),
+}));
+const hkUs = bsp.map((b) => { const r = speedEvidence(b).brandRegions; return { hk: r.find((x) => x.region === '香港')?.mbps ?? 0, us: r.find((x) => x.region === '美国')?.mbps ?? 0 }; });
+const hk4000 = hkUs.filter((x) => x.hk >= 4000).length;
+const usTenth = hkUs.filter((x) => x.us < x.hk / 10).length;
+const title = `高速机场推荐 ${SITE.year}：有 Mbps 速度读数的机场与读数来源｜机场车`;
+const description = `高速机场推荐专题：整理 ${own.length} 家有单次 Mbps 读数、${bsp.length} 家有品牌方测速的机场，按 100/300/500/1000 Mbps 档位列出证据与来源，并说明为什么单次读数不能代表长期速度。`;
+const faq = [
+  { q: '高速机场是不是就是测速数字最大的那家？', a: '不是。测速数字要先看来源和环境：品牌方在 9 Gbps 测试线路上测出的几千 Mbps，是节点带宽上限；资料方站长在单个节点上测一次得到的几百 Mbps，是那一刻的读数。两者都不等于你晚上在家能用到的速度。更可靠的做法是在月付期内，用自己的网络在晚高峰多测几次。' },
+  { q: '我家宽带只有 300 Mbps，需要找 1000 Mbps 的机场吗？', a: '没有必要。实际速度取决于整条链路中最窄的一段，家里签约 300 Mbps，再宽的节点也只能跑到 300 Mbps 以内。把档位选在不高于自家宽带的水平，把预算留给流量和线路质量，通常更划算。' },
+  { q: '为什么同一家机场的读数差别这么大？', a: '因为测的不是同一件事。以灵动云为例，资料里 2026-11-10 上午日本节点的一条读数是 191.43 Mbps，而 2026-10-28 晚高峰在中国联通网络下的三条读数只有 7–13 Mbps。日期、时段、节点、运营商都不同，这正说明不能只看最高的那一条。' },
+];
+const schema = [faqSchema(faq, abs('/high-speed/#faq'))];
+---
+<Base title={title} description={description} path="/high-speed/" crumbs={[{ name: '高速机场推荐', href: '/high-speed/' }]} schema={schema}>
+  <header>
+    <span class="kicker">High Speed</span>
+    <h1>高速机场推荐：哪些机场有真实的 Mbps 速度读数</h1>
+    <p class="lead">「高速机场」这个说法随处可见，但能拿出带日期、带测试环境的速度读数的并不多。这个专题不评谁最快，只做一件事：把资料库 {N} 家品牌里<strong>有速度读数</strong>的列出来，说明每个数字是谁测的、怎么测的、能说明什么。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-what">
+    <div class="sec-head"><h2 id="h-what">先分清三个「速度」</h2></div>
+    <p>讨论高速机场之前，得先知道一个 Mbps 数字指的是哪一种速度：</p>
+    <ul>
+      <li><strong>节点带宽上限</strong>：节点服务器或端口最多能提供的带宽。品牌说的「千兆」「不限速」多指这个，属于品牌宣称。</li>
+      <li><strong>测试读数</strong>：某次测试中跑出来的速度。它受测试线路、工具、线程数、时段影响，换一个条件数字就会变。</li>
+      <li><strong>你的实际速度</strong>：从你的设备，经过家里的 Wi-Fi、运营商、国际出口、机场入口和落地节点，到目标服务器，整条链路中最窄一段决定的速度。</li>
+    </ul>
+    <p>资料库里的数据属于第二种。它们有参考价值，但从「测试读数」推不出「你的实际速度」。单位不熟的话，先看<a href="/network/mbps/">Mbps 与 MB/s 换算</a>。</p>
+  </section>
+
+  <section id="readings" aria-labelledby="h-readings">
+    <div class="sec-head"><h2 id="h-readings">有单次速度读数的机场（{own.length} 家）</h2></div>
+    <p>这 {own.length} 家品牌有资料方站长提供的单节点测速读数，工具多为 IPCheck.ing（Cloudflare 测速）。每个节点只测了一次，发起测试的地区和运营商多数没有注明。</p>
+    <SpeedTable />
+    <div class="grid g2">
+      {own.map((b) => { const ev = speedEvidence(b); return (
+        <div class="card has-actions">
+          <h3><a href={brandUrl(b)}>{b.name}</a></h3>
+          <p class="small">读数 {ev.ownerReadings.length} 条，下载 {ev.ownerMin === ev.ownerMax ? `${ev.ownerMax} Mbps` : `${ev.ownerMin}–${ev.ownerMax} Mbps`}，上传 {Math.min(...ev.ownerReadings.map((r) => r.up))}{ev.ownerReadings.length > 1 ? `–${Math.max(...ev.ownerReadings.map((r) => r.up))}` : ''} Mbps。{ev.ownerReadings.length > 1 ? '多条读数之间差距明显，说明时段与节点对结果影响很大。' : '只有一条读数，无法判断波动范围。'}{ev.ownerReadings.some((r) => r.up < r.down / 20) ? '其中有读数的上传远低于下载，有上行需求的用户要另行确认。' : ''}</p>
+          <p class="small muted">线路（品牌标注）：{or(b.lineType)}；入门月付 {yuan(b.derived.minMonthly)} / {gb(b.derived.minMonthlyGB)}。</p>
+          <p class="card-actions"><span class="tag red">推广链接</span><AffLink brand={b} class="btn sm ghost" suffix={false} /><a class="btn sm dark" href={brandUrl(b)}>查看资料页</a></p>
+        </div>
+      ); })}
+    </div>
+  </section>
+
+  <section id="tiers" aria-labelledby="h-tiers">
+    <div class="sec-head"><h2 id="h-tiers">按速度档位看：100 / 300 / 500 / 1000 Mbps</h2></div>
+    <p>下表回答的问题是：「资料库里，哪些品牌<strong>至少有一条读数</strong>达到了这个档位？」这与<a href="/selector/">智能机场筛选器</a>使用同一套判断。档位是筛选目标，不是速度承诺；达到某档位只说明存在这样一条读数。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>各速度档位的证据情况（资料核实日期 {SITE.dataDate}）</caption>
+        <thead><tr><th scope="col">目标档位</th><th scope="col">有资料方单次读数达到</th><th scope="col">仅有品牌方测速达到（9 Gbps 测试线路）</th><th scope="col" class="r">无法判定</th></tr></thead>
+        <tbody>
+          {tierRows.map((r) => (
+            <tr>
+              <th scope="row">≥ {r.t} Mbps</th>
+              <td>{r.owner.length ? r.owner.map((b, i) => <>{i > 0 && '、'}<a href={brandUrl(b)}>{b.name}</a></>) : '无'}</td>
+              <td>{r.brand.length ? r.brand.map((b, i) => <>{i > 0 && '、'}<a href={brandUrl(b)}>{b.name}</a></>) : '无'}</td>
+              <td class="r num">{withoutTests().length + ALL_BRANDS.filter((b) => b.tests.length && speedEvidence(b).ownerMax === null && speedEvidence(b).brandMax === null).length} 家</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">「无法判定」指资料库中没有任何下载速度读数的品牌（包括只有延迟截图的品牌）。它们可能很快，也可能不快，现有资料不足以下结论。</p>
+  </section>
+
+  <section aria-labelledby="h-brandtest">
+    <div class="sec-head"><h2 id="h-brandtest">品牌方测速该怎么用</h2></div>
+    <p>{bsp.length} 家品牌提供了自己的测速结果，全部使用 MiaoKo 测速机器人，在珠海联通 9 Gbps 测试线路上以 32 线程测得。这类数据的特点是数字很大（{bsp.length} 家里有 {hk4000} 家的香港地区中位数在 4000 Mbps 以上），因为测试线路本身远比家用宽带宽。它适合用来回答两个问题：</p>
+    <ul>
+      <li><strong>节点带宽有没有明显短板？</strong>{bsp.length} 家里有 {usTenth} 家的美国地区中位数不到香港地区的十分之一，需要美国节点的用户应当留意。</li>
+      <li><strong>节点质量是否整齐？</strong>多家品牌的测试结果里列出了速度为 0 或只有几 KB/s 的异常节点，说明「节点数量」不等于「可用节点数量」。</li>
+    </ul>
+    <p>它不适合用来比较品牌之间谁更快：各家测试日期相差数月，且由品牌自行提供。逐条记录见<a href="/speed-test/#brand">机场测速记录</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-chain">
+    <div class="sec-head"><h2 id="h-chain">速度卡在哪一段：五个环节</h2></div>
+    <ol>
+      <li><strong>本地网络。</strong>宽带签约速率、路由器性能、Wi-Fi 信号。用网线直连测一次本地网速，是所有判断的基准。</li>
+      <li><strong>运营商到机场入口。</strong>不同运营商到同一入口的路径不同，所以同一家机场在电信、联通、移动下的表现可能不一样。</li>
+      <li><strong>跨境段。</strong>走公共国际出口的线路在晚高峰容易拥堵；品牌标注的 IEPL、IPLC 专线就是为了绕开这一段（线路类型为品牌宣称，见<a href="/articles/iepl-iplc-bgp-xianlu/">线路类型解读</a>）。</li>
+      <li><strong>落地节点。</strong>节点带宽被同时在线的用户共享，热门节点晚上更挤。</li>
+      <li><strong>目标服务器。</strong>下载源限速、视频平台按网络状况调整码率，这些都与机场无关。</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-verify">
+    <div class="sec-head"><h2 id="h-verify">在月付期内自己验证速度</h2></div>
+    <p>资料只能帮你缩小范围，最后一步要靠自己。一个不费事的验证办法：</p>
+    <ol>
+      <li>断开机场，测一次本地网速，记下数字作为上限。</li>
+      <li>连接常用地区的节点，在<strong>晚上 9 点前后</strong>用同一个测速工具测 3 次，取中间值；换两三个节点重复。</li>
+      <li>连续测三到五个晚上。只测一次得到的，仍然是单次读数。</li>
+      <li>用真实任务再验证一次：下载一个大文件、看一段高码率视频，比测速数字更能说明问题。</li>
+    </ol>
+    <p>如果晚高峰速度只有白天的一小部分，原因分析见<a href="/articles/wangaofeng-biansu-yuanyin/">晚高峰为什么变慢</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-fit">
+    <div class="sec-head"><h2 id="h-fit">谁需要高速机场，谁不需要</h2></div>
+    <div class="grid g2">
+      <div class="card"><h3>值得把速度放在第一位</h3><p class="small">经常下载大文件或同步云盘的人；家里多人同时看高码率视频；需要较高上行带宽做直播推流或上传素材的人（要专门确认上传速度）。</p></div>
+      <div class="card"><h3>不必为速度多花钱</h3><p class="small">以网页、社交、AI 对话、在线文档为主的人，稳定的几十 Mbps 就够用；这类用途更应关注延迟、稳定性和价格，可以看<a href="/stable/">稳定机场推荐</a>与<a href="/value/">性价比机场推荐</a>。</p></div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="sec-head"><h2 id="h-faq">高速机场常见问题</h2></div>
+    <Faq items={faq} />
+    <p class="small muted">相关专题：<a href="/gigabit/">千兆机场</a> · <a href="/low-latency/">低延迟机场</a> · <a href="/ranking/#speed">为什么不发布速度排行榜</a></p>
+  </section>
+</Base>

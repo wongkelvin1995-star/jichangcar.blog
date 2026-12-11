@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+import { FAQ_GROUPS, FAQ_COUNT, faqSchema } from '../data/faq';
+import { SITE, abs } from '../data/site';
+
+const title = `机场推荐常见问题 FAQ：${FAQ_COUNT} 个机场选购、Mbps 与测速问题解答｜机场车`;
+const description = `机场推荐常见问题：${FAQ_COUNT} 个问答分为基础知识、Mbps 网络、价格与流量、稳定性、测速与线路、客户端、选购售后、风险安全八组，答案中的统计数字均来自品牌资料库（核实日期 ${SITE.dataDate}）。`;
+const schema = [faqSchema(FAQ_GROUPS.flatMap((g) => g.items), abs('/faq/#faq'))];
+---
+<Base title={title} description={description} path="/faq/" crumbs={[{ name: '常见问题', href: '/faq/' }]} schema={schema}>
+  <header>
+    <span class="kicker">FAQ</span>
+    <h1>机场推荐常见问题</h1>
+    <p class="lead">这里整理了 {FAQ_COUNT} 个读者在选机场时最常问的问题，分成八组。答案里出现的统计数字，都是从品牌资料库（核实日期 {SITE.dataDate}）直接算出来的；涉及速度与稳定性的地方，会说明资料的来源和局限。</p>
+    <nav class="panel" aria-label="问题分组">
+      <strong>分组：</strong>{FAQ_GROUPS.map((g, i) => <>{i > 0 && ' · '}<a href={`#${g.id}`}>{g.title}（{g.items.length}）</a></>)}
+    </nav>
+  </header>
+
+  {FAQ_GROUPS.map((g) => (
+    <section id={g.id} aria-labelledby={`h-${g.id}`}>
+      <div class="sec-head"><h2 id={`h-${g.id}`}>{g.title}</h2></div>
+      <p class="muted">{g.intro}</p>
+      <Faq items={g.items} />
+    </section>
+  ))}
+
+  <section aria-labelledby="h-more">
+    <div class="sec-head"><h2 id="h-more">没有找到答案？</h2></div>
+    <p>可以先看<a href="/buying-guide/">机场选购指南</a>和<a href="/wiki/">机场知识百科</a>；想直接按条件找品牌，用<a href="/selector/">智能机场筛选器</a>。如果你的问题这里没有覆盖，或者发现某个答案已经过时，欢迎通过<a href="/contact/">联系页面</a>告诉我们。</p>
+    <p class="small muted">最后更新：<time datetime={SITE.launched}>{SITE.launched}</time></p>
+  </section>
+</Base>

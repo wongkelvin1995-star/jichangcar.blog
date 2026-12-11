@@ -1,0 +1,105 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import { ALL_BRANDS, supportsRefund, withoutTests, brandUrl } from '../lib/brands';
+import { SITE } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const known = ALL_BRANDS.filter((b) => b.founded);
+const byYear = (y: string) => known.filter((b) => b.founded.startsWith(y)).length;
+const older = known.filter((b) => !b.founded.startsWith('2026') && !b.founded.startsWith('2025')).length;
+const refund = { yes: 0, no: 0, ask: 0, unpublished: 0, unknown: 0 } as Record<string, number>;
+ALL_BRANDS.forEach((b) => refund[supportsRefund(b)]++);
+const noRefund = ALL_BRANDS.filter((b) => supportsRefund(b) === 'no');
+const viaSupport = ALL_BRANDS.filter((b) => /客服/.test(b.subscription)).length;
+const noTrial = ALL_BRANDS.filter((b) => /无免费试用|不提供试用/.test(b.support.trial)).length;
+const longPlans = ALL_BRANDS.filter((b) => b.plans.some((p) => p.prices.twoYear || p.prices.threeYear)).length;
+const anomalies = ALL_BRANDS.filter((b) => b.tests.some((t) => t.anomaly));
+const payUnknown = ALL_BRANDS.filter((b) => !b.support.payment).length;
+const title = `机场风险观察 ${SITE.year}：跑路、退款、订阅变更等风险信号与应对｜机场车`;
+const description = `机场风险观察：基于 ${N} 家品牌资料整理运营时间、退款条款、订阅链接政策变更、长周期预付等风险信号，记录有来源的政策变化事件，并给出控制损失的具体做法。只写可核实的事实。`;
+---
+<Base title={title} description={description} path="/risk/" crumbs={[{ name: '机场风险观察', href: '/risk/' }]}>
+  <header>
+    <span class="kicker">Risk Watch</span>
+    <h1>机场风险观察：能核实的风险信号，与控制损失的办法</h1>
+    <p class="lead">机场是价格低、门槛低、变化快的服务。推荐类内容通常只谈优点，这一页专门谈风险。原则有两条：只写资料库里能核实的事实，不传播无法查证的负面说法；重点放在读者自己能做什么。</p>
+  </header>
+  <Disclosure />
+  <div class="note gray"><p>需要先说明：本站的品牌官网链接是推广链接，本站可能因此获得返利。本页不点评单个品牌的好坏，下面的统计覆盖资料库全部 {N} 家品牌，风险提示对每一家同样适用。</p></div>
+
+  <section aria-labelledby="h-signals">
+    <div class="sec-head"><h2 id="h-signals">从资料库能看到的五类风险信号</h2></div>
+
+    <h3>1. 运营时间短</h3>
+    <p>资料库中有 {known.length} 家品牌标注了成立时间：{byYear('2026')} 家成立于 2026 年，{byYear('2025')} 家成立于 2025 年，{older} 家更早；其余 {N - known.length} 家没有公开的成立时间。成立不满一年不等于不可靠，但意味着没有经历过完整年度的考验，年付、两年付的决定应更谨慎。</p>
+
+    <h3>2. 退款条款不明确</h3>
+    <div class="statline">
+      <div class="stat"><b>{refund.yes}</b><span>家写明可申请或提供退款</span></div>
+      <div class="stat"><b>{refund.no}</b><span>家写明不退款</span></div>
+      <div class="stat"><b>{refund.ask}</b><span>家写「联系客服 / 以答复为准」等</span></div>
+      <div class="stat"><b>{refund.unpublished + refund.unknown}</b><span>家条款未公开或暂无资料</span></div>
+    </div>
+    <p>明确写不退款的有：{noRefund.map((b, i) => <>{i > 0 && '、'}<a href={brandUrl(b)}>{b.name}</a></>)}。这种写法其实比含糊的「以客服答复为准」更透明。对条款不明确的品牌，应按「可能退不了」来控制第一笔付款的金额。另外，{noTrial} 家明确没有免费试用。</p>
+
+    <h3>3. 长周期预付</h3>
+    <p>资料库里有 {longPlans} 家品牌列出了两年付或三年付的价格（另有品牌只写了长周期折扣），三年付多为月付总价的 75 折，个别更低。折扣越大，预付的时间越长，把未来的不确定性一次性买断的比例也越高。考虑到多数品牌成立时间不长，本站不建议在没有验证过的情况下购买一年以上的周期。</p>
+
+    <h3>4. 订阅与客户端政策会变</h3>
+    <p>{viaSupport} 家品牌注明订阅链接需要联系客服获取或开通。订阅政策并非一成不变，下文「事件记录」里就有一次有据可查的变更。依赖第三方客户端的用户，要为「某天订阅链接不再提供」留好备选方案，例如同时熟悉官方客户端的用法。</p>
+
+    <h3>5. 资料缺口本身就是信号</h3>
+    <p>{withoutTests().length} 家品牌没有任何测速资料，{payUnknown} 家没有公开的付款方式资料，{N - known.length} 家没有成立时间。信息越不透明，读者需要自己承担的验证成本越高。另外，{anomalies.length} 家品牌方提供的测速结果里列出了速度为 0 或极低的异常节点，说明节点列表里并非每个都可用。</p>
+  </section>
+
+  <section id="events" aria-labelledby="h-events">
+    <div class="sec-head"><h2 id="h-events">事件记录</h2></div>
+    <p>这里只记录有资料来源、有日期的变化，不记录传闻。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>有来源的政策变化记录</caption>
+        <thead><tr><th scope="col">资料日期</th><th scope="col">事件</th><th scope="col">来源</th><th scope="col">对读者的含义</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><time datetime="2026-11-06">2026-11-06</time></th>
+            <td>资料方收录的一份公告称：因网络服务遭遇异常流量攻击及部分节点安全事件，暂时停止提供第三方客户端订阅链接，改为推荐通过官网下载官方客户端；公告的适用范围写明为其收录的 34 家机场，并称这是临时性调整、不代表停止运营。</td>
+            <td>资料方《官网客户端说明》（收录日期 2026-11-06）</td>
+            <td>订阅链接可能在没有预告的情况下暂停。</td>
+          </tr>
+          <tr>
+            <th scope="row"><time datetime="2026-12-09">2026-12-09</time></th>
+            <td>品牌资料库的最新版本中，{N} 家品牌均标注支持导入 Clash 等第三方客户端，其中 {viaSupport} 家注明订阅链接需联系客服获取或开通，不在用户中心直接显示。</td>
+            <td>品牌资料库（核实日期 2026-12-09）</td>
+            <td>订阅已可获取，但多了一步人工环节；以各品牌客服的实际答复为准。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">本站于 {SITE.launched} 上线，此前没有自己的观察记录；以上两条均来自资料方的存档资料，本站未独立核实事件经过。今后如有新的、可核实的变化，会按日期追加在这里，并注明来源。</p>
+  </section>
+
+  <section aria-labelledby="h-do">
+    <div class="sec-head"><h2 id="h-do">控制损失：七条具体做法</h2></div>
+    <ol>
+      <li><strong>第一笔只买月付。</strong>月付贵出的那部分，是你为「随时可以走」付的保险费。</li>
+      <li><strong>验证之后再谈长周期。</strong>至少用满一个月、经历过几个晚高峰，再考虑季付或年付；两年、三年付要格外慎重。</li>
+      <li><strong>只在官网付款，保留凭证。</strong>订单号、付款截图、套餐页面截图都留一份。不要购买第三方转售的订阅或账号。</li>
+      <li><strong>付款前读退款条款。</strong>没有写明的，发工单问清并保留答复。</li>
+      <li><strong>准备备用方案。</strong>重要用途不要只依赖一家。一个低价的年付小包或不限时流量包可以作为备用，见<a href="/budget/">便宜机场推荐</a>。</li>
+      <li><strong>保护订阅链接与账号。</strong>订阅链接等同于账号凭证，不外传、不贴到公开场合；客户端只从官网下载。</li>
+      <li><strong>留意运营信号。</strong>公告渠道长期不更新、客服长时间无回复、官网域名频繁更换、突然推出力度异常的长周期促销，都值得提高警惕。</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-legal">
+    <div class="sec-head"><h2 id="h-legal">合规与安全提醒</h2></div>
+    <ul>
+      <li>请遵守你所在国家或地区的法律法规，以及所访问平台的服务条款。本站只整理公开的品牌资料与网络知识，不提供规避法律的指导。</li>
+      <li>任何代理服务的运营方在技术上都能看到你的连接元数据。涉及工作机密、金融账户等敏感操作时，应使用所在机构认可的网络方案，并确认访问的是 HTTPS 站点。</li>
+      <li>品牌资料页里的流媒体、AI 工具名单是品牌标注或某次检测结果，不构成可用性保证，也与各平台的使用条款无关。</li>
+    </ul>
+    <p>延伸阅读：<a href="/buying-guide/">机场选购指南</a>（含下单前核对清单）、<a href="/stable/">稳定机场推荐</a>（7 天验证法）、<a href="/faq/#risk">风险与安全常见问题</a>。发现本页信息有误或想补充可核实的事件，请通过<a href="/contact/">联系页面</a>告知，并附上来源。</p>
+    <p class="small muted">资料核实日期 {SITE.dataDate}；本页最后更新 <time datetime={SITE.launched}>{SITE.launched}</time>。</p>
+  </section>
+</Base>

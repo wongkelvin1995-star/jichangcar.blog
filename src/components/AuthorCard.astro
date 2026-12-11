@@ -1,0 +1,16 @@
+---
+import { SITE } from '../data/site';
+---
+<aside class="author-card" aria-label="作者介绍">
+  <a href={SITE.author.path}>
+    <picture>
+      <source srcset="/images/author/kevin-avatar.webp" type="image/webp" />
+      <img src={SITE.author.avatar} alt="作者凯文的头像" width="96" height="96" loading="lazy" decoding="async" />
+    </picture>
+  </a>
+  <div>
+    <p class="author-card__name">作者：<a href={SITE.author.path} rel="author">凯文</a></p>
+    <p class="author-card__bio">{SITE.author.bioShort}</p>
+    <p><a href={SITE.author.path}>查看凯文的全部文章</a></p>
+  </div>
+</aside>

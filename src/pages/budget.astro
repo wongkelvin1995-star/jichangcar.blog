@@ -1,0 +1,128 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import Faq from '../components/Faq.astro';
+import { ALL_BRANDS, byMinMonthly, byCheapestYearly, brandUrl, yuan, gb, or, supportsRefund } from '../lib/brands';
+import { faqSchema } from '../data/faq';
+import { SITE, abs } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const cheapM = byMinMonthly();
+const cheapY = byCheapestYearly();
+const top10 = cheapM.slice(0, 10);
+const top10NoTest = top10.filter((b) => !b.tests.length).length;
+const yTop = cheapY.slice(0, 12);
+const y96 = cheapY.filter((b) => b.derived.cheapestYearly === 96).length;
+const packs = ALL_BRANDS.flatMap((b) => b.plans.filter((p) => p.kind === 'dataPack' && p.oneTime && p.trafficGB).map((p) => ({ b, p }))).sort((a, b) => a.p.oneTime! - b.p.oneTime!).slice(0, 8);
+const limited = ALL_BRANDS.filter((b) => b.derived.limitedMonthly).map((b) => ({ b, l: b.derived.limitedMonthly! }));
+const title = `便宜机场推荐 ${SITE.year}：入门月付 ${yuan(cheapM[0].derived.minMonthly)} 起、年付小包 ${yuan(cheapY[0].derived.cheapestYearly)} 起的机场｜机场车`;
+const description = `便宜机场推荐专题：按绝对花费整理 ${N} 家机场的最低月付套餐、年付小包与不限时流量包，说明低价档的流量、设备与退款限制，以及便宜套餐适合和不适合的使用场景。`;
+const faq = [
+  { q: '最便宜的机场能用吗？', a: `能不能用要自己验证，价格本身说明不了。资料库里入门月付最低的 10 家中，有 ${top10NoTest} 家没有任何测速资料。便宜套餐的共同特点是每月流量少（多为 50–120 GB），如果你的用量本来就小，它们是合理的起点；建议只买月付，确认可用后再续。` },
+  { q: '年付小包一年不到一百元，为什么这么便宜？', a: '因为流量少。资料库里的年付小包每月多为 40–80 GB，全年总流量相当于常规入门档三到五个月的量。它适合只用来查资料、用 AI 工具、偶尔看视频的人；每月流量按周期重置，用不完同样不结转。一次付一年，也意味着要承担这一年里服务变化的风险。' },
+  { q: '便宜机场和贵的机场差在哪？', a: '从资料库能看到的差别主要有三处：每月流量、是否标注专线线路、是否有更多套餐档位可升级。至于速度和稳定性上的差别，目前没有可比的数据支持任何结论。价格高不代表一定更快，价格低也不代表一定不稳。' },
+];
+const schema = [faqSchema(faq, abs('/budget/#faq'))];
+---
+<Base title={title} description={description} path="/budget/" crumbs={[{ name: '便宜机场推荐', href: '/budget/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Budget</span>
+    <h1>便宜机场推荐：每月最少花多少钱能用上</h1>
+    <p class="lead">这个专题只关心一件事：绝对花费。预算有限、用量不大，或者只是想先低成本试一试的人，可以从这里开始。下面按三种最省钱的买法整理资料库 {N} 家品牌的低价套餐，并把低价的代价讲清楚。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-three">
+    <div class="sec-head"><h2 id="h-three">三种省钱的买法</h2></div>
+    <div class="grid g3">
+      <div class="card"><h3>最低月付</h3><p class="small">{yuan(cheapM[0].derived.minMonthly)}–{yuan(cheapM[9].derived.minMonthly)}/月（前 10 位）。按月付费，随时可以不续，试错成本最低。</p></div>
+      <div class="card"><h3>年付小包</h3><p class="small">{yuan(cheapY[0].derived.cheapestYearly)}–{yuan(cheapY[cheapY.length - 1].derived.cheapestYearly)}/年，折合每月 ¥{cheapY[0].derived.cheapestYearlyPerMonth!.toFixed(1)}–{cheapY[cheapY.length - 1].derived.cheapestYearlyPerMonth!.toFixed(1)}。单价最低，但流量少、一次付一年。</p></div>
+      <div class="card"><h3>不限时流量包</h3><p class="small">{yuan(packs[0].p.oneTime)} 起，一次买一份流量，用完为止、不过期。适合一个月都用不了几 GB 的人。</p></div>
+    </div>
+  </section>
+
+  <section id="monthly" aria-labelledby="h-m">
+    <div class="sec-head"><h2 id="h-m">入门月付最低的 10 家机场</h2></div>
+    <p>取每个品牌常规周期套餐的最低月付价（限时/活动档不计）。价格相同时，每月流量多的排在前面。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>入门月付价最低的 10 家（资料核实日期 {SITE.dataDate}，未计优惠码）</caption>
+        <thead><tr><th scope="col" class="r">序</th><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col" class="r">月付</th><th scope="col" class="r">每月流量</th><th scope="col">设备数</th><th scope="col">退款</th><th scope="col">测速资料</th></tr></thead>
+        <tbody>
+          {top10.map((b, i) => (
+            <tr>
+              <td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{b.derived.minMonthlyPlan}</td>
+              <td class="r num">{yuan(b.derived.minMonthly)}</td><td class="r num">{gb(b.derived.minMonthlyGB)}</td>
+              <td class="small">{/不限/.test(b.devices) ? '不限' : or(b.devices)}</td>
+              <td class="small">{{ yes: '可申请', no: '不支持', ask: '需问客服', unpublished: '条款未公开', unknown: '暂无资料' }[supportsRefund(b)]}</td>
+              <td>{b.tests.length ? '有（非本站实测）' : '暂无'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>这 10 家里有 {top10NoTest} 家没有任何测速资料。最低价的几档每月流量只有 {Math.min(...top10.map((b) => b.derived.minMonthlyGB || 0))}–{Math.max(...top10.slice(0, 4).map((b) => b.derived.minMonthlyGB || 0))} GB，按每 GB 算并不便宜；愿意多花几元的话，¥20–25 一档普遍能拿到 100–200 GB。{limited.length > 0 && <>另外，{limited.map(({ b, l }, i) => <>{i > 0 && '、'}{b.name}的「{l.name}」（{yuan(l.price)}）</>)}属于限时或试用性质的档位，未计入上表。</>}</p>
+  </section>
+
+  <section id="yearly" aria-labelledby="h-y">
+    <div class="sec-head"><h2 id="h-y">年付小包：一年 ¥{cheapY[0].derived.cheapestYearly}–{cheapY[cheapY.length - 1].derived.cheapestYearly}</h2></div>
+    <p>资料库 {N} 家品牌几乎都有一个按年计价的低价套餐，其中 {y96} 家定在 ¥96/年（折合 ¥8/月）。下表列出年付价最低的 12 个。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>最低年付套餐（从低到高）</caption>
+        <thead><tr><th scope="col" class="r">序</th><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col" class="r">年付</th><th scope="col" class="r">折合每月</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">全年每 GB</th></tr></thead>
+        <tbody>
+          {yTop.map((b, i) => (
+            <tr>
+              <td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{b.derived.cheapestYearlyPlan}</td>
+              <td class="r num">{yuan(b.derived.cheapestYearly)}</td><td class="r num">¥{b.derived.cheapestYearlyPerMonth!.toFixed(2)}</td><td class="r num">{gb(b.derived.cheapestYearlyGB)}</td>
+              <td class="r num">{b.derived.cheapestYearlyGB ? `¥${(b.derived.cheapestYearly! / (b.derived.cheapestYearlyGB * 12)).toFixed(3)}` : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">「全年每 GB」= 年付价 ÷（每月流量 × 12），前提是每个月都把流量用完。部分年付套餐标有「限时」「限量」「活动」字样，可购状态以官网为准。</p>
+  </section>
+
+  <section id="packs" aria-labelledby="h-p">
+    <div class="sec-head"><h2 id="h-p">不限时流量包：用量极小时的选择</h2></div>
+    <p>如果你一个月只是偶尔用几次，周期套餐的流量每月作废反而浪费。不限时流量包一次购买、不设到期时间，下表是价格最低的 8 个。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>价格最低的不限时流量包</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col">流量包</th><th scope="col" class="r">流量</th><th scope="col" class="r">价格</th><th scope="col" class="r">每 GB</th></tr></thead>
+        <tbody>
+          {packs.map(({ b, p }) => (
+            <tr><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{p.name}</td><td class="r num">{gb(p.trafficGB)}</td><td class="r num">{yuan(p.oneTime)}</td><td class="r num">¥{(p.oneTime! / p.trafficGB!).toFixed(2)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">流量包的每 GB 单价明显高于周期套餐，个别品牌还对流量包限制同时在线设备数。全部流量包的对比见<a href="/pricing/">机场价格对比表</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-cost">
+    <div class="sec-head"><h2 id="h-cost">低价的代价：买之前想清楚四件事</h2></div>
+    <ul>
+      <li><strong>流量够不够。</strong>50–100 GB 支撑网页、聊天和 AI 工具没问题，每天看一两小时高清视频就会吃紧。用<a href="/network/mbps/">流量估算工具</a>算一下自己的用量。</li>
+      <li><strong>升级路径。</strong>流量用完后能否买重置包、升级到更高档要补多少差价，各家规则不同，见资料页的「流量规则」。</li>
+      <li><strong>退款与试用。</strong>低价档同样适用品牌的退款政策，而多数品牌没有免费试用、退款条件也不明确。</li>
+      <li><strong>验证成本。</strong>便宜不等于可以不验证。即便只花十几元，也建议在晚高峰测几次，方法见<a href="/stable/#verify">7 天验证法</a>。</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-fit">
+    <div class="sec-head"><h2 id="h-fit">便宜机场适合谁</h2></div>
+    <div class="grid g2">
+      <div class="card"><h3>适合</h3><p class="small">用量小且稳定的单人用户；主要用来查资料、用 AI 工具、收发邮件；想找一个低成本的备用线路；第一次接触机场，想先花小钱弄清楚自己的需求。</p></div>
+      <div class="card"><h3>不太适合</h3><p class="small">多人共用或经常看高码率视频（流量很快用完，应看<a href="/value/">性价比机场推荐</a>）；对晚高峰速度有明确要求（应先看<a href="/high-speed/">有速度读数的品牌</a>）；工作上离不开、不能接受中断的场景。</p></div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="sec-head"><h2 id="h-faq">便宜机场常见问题</h2></div>
+    <Faq items={faq} />
+    <p class="small muted">相关页面：<a href="/ranking/#monthly">入门月付价榜</a> · <a href="/ranking/#yearly">最低年付价榜</a> · <a href="/selector/">按预算筛选</a></p>
+  </section>
+</Base>

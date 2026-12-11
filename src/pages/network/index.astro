@@ -1,0 +1,123 @@
+---
+import Base from '../../layouts/Base.astro';
+import { ALL_BRANDS, withLatency, withOwnerSpeed, withBrandSpeed, speedEvidence, brandUrl, type RegionLatency } from '../../lib/brands';
+import { getArticles, articleUrl } from '../../lib/content';
+import { SITE } from '../../data/site';
+
+const N = ALL_BRANDS.length;
+const tagCount = (t: string) => ALL_BRANDS.filter((b) => b.lineTags.includes(t)).length;
+const onlyIPLC = ALL_BRANDS.filter((b) => b.lineTags.includes('IPLC') && !b.lineTags.includes('IEPL')).length;
+const onlyIEPL = ALL_BRANDS.filter((b) => b.lineTags.includes('IEPL') && !b.lineTags.includes('IPLC')).length;
+const both = ALL_BRANDS.filter((b) => b.lineTags.includes('IEPL') && b.lineTags.includes('IPLC')).length;
+const tiered = ALL_BRANDS.filter((b) => b.lineTypeLabel);
+const own = withOwnerSpeed().flatMap((b) => speedEvidence(b).ownerReadings);
+const jit = own.map((r) => r.jitterMs);
+const lat = withLatency().map((b) => speedEvidence(b).latency!);
+const usAvg = lat.map((t) => (t.regions as RegionLatency[]).find((r) => r.region === '美国')?.avgMs).filter((x): x is number => !!x);
+const unlimitedSpeed = ALL_BRANDS.filter((b) => b.trafficRules.some((r) => /不限速/.test(r))).length;
+const protoCount: Record<string, number> = {};
+ALL_BRANDS.forEach((b) => ['Shadowsocks', 'VLESS', 'Trojan', 'Hysteria2'].forEach((p) => { if (b.protocol.includes(p)) protoCount[p] = (protoCount[p] || 0) + 1; }));
+const protoKnown = ALL_BRANDS.filter((b) => b.protocol).length;
+const posts = (await getArticles()).filter((a) => a.data.category === 'network' || a.data.category === 'speedtest');
+const title = '网络性能研究中心：Mbps、带宽、延迟、抖动与线路类型知识｜机场车';
+const description = `机场车网络性能研究中心：系统讲解 Mbps 网络速度、机场带宽、延迟、抖动、丢包率、晚高峰稳定性、千兆网络与 IEPL/IPLC/BGP 线路类型，结合 ${N} 家品牌资料中的真实数据，附换算与估算工具。`;
+const topics = [
+  ['#mbps', 'Mbps 网络速度'], ['/network/mbps/', '换算与估算工具'], ['#bandwidth', '机场带宽'], ['#latency', '延迟'], ['#jitter', '抖动'], ['#loss', '丢包率'], ['#peak', '高峰期稳定性'], ['#gigabit', '千兆网络'], ['#lines', '线路类型'], ['#protocol', '协议'],
+];
+---
+<Base title={title} description={description} path="/network/" crumbs={[{ name: '网络性能研究中心', href: '/network/' }]}>
+  <header>
+    <span class="kicker">Network Performance Research</span>
+    <h1>网络性能研究中心</h1>
+    <p class="lead">机场的宣传页上写满了 Mbps、IEPL、低延迟、不限速。这些词各自指什么、能不能验证、对实际使用有多大影响？这里把选机场时用得上的网络知识整理成十个主题，每个主题都尽量落到资料库 {N} 家品牌的真实数据上。</p>
+    <nav class="panel" aria-label="研究主题">
+      <strong>研究主题：</strong>{topics.map(([h, l], i) => <>{i > 0 && ' · '}<a href={h}>{l}</a></>)}
+    </nav>
+  </header>
+
+  <section id="mbps" aria-labelledby="h-mbps">
+    <div class="sec-head"><h2 id="h-mbps">一、Mbps 网络速度</h2><a class="more" href="/network/mbps/">换算与估算工具 →</a></div>
+    <p>Mbps（兆比特每秒）是描述带宽和速度最常用的单位。它和下载软件里显示的 MB/s（兆字节每秒）相差 8 倍：<strong>Mbps ÷ 8 = MB/s</strong>。100 Mbps 的理论下载速度是 12.5 MB/s，1000 Mbps 是 125 MB/s。</p>
+    <p>读任何速度数字之前，先确认单位。资料库里品牌方测速用的是 MB/s，测速网站用的是 Mbps，两类数字直接比较会差出 8 倍。<a href="/network/mbps/">Mbps 换算工具</a>可以互相换算，并按文件大小估算下载耗时、按码率估算流量消耗。</p>
+  </section>
+
+  <section id="bandwidth" aria-labelledby="h-bw">
+    <div class="sec-head"><h2 id="h-bw">二、机场带宽</h2></div>
+    <p>带宽是一条链路单位时间能传输的最大数据量。机场的带宽有两个特点需要理解：</p>
+    <ul>
+      <li><strong>带宽是共享的。</strong>一个节点的带宽由同时在线的所有用户分享。节点标称千兆，不等于每个人都有千兆；用户越多、时段越热门，每个人分到的越少。</li>
+      <li><strong>「不限速」是策略，不是能力。</strong>资料库中有 {unlimitedSpeed} 家在流量规则里写了「不限速」，意思是不对单个用户人为设置速率上限。它不保证带宽充足，更不保证晚高峰不变慢。</li>
+    </ul>
+    <p>带宽上限可以从品牌方测速里看到一些端倪：在 9 Gbps 的测试线路上，{withBrandSpeed().length} 家品牌的香港节点中位数从一两百 Mbps 到四千多 Mbps 不等（见<a href="/speed-test/#brand">品牌方测速记录</a>）。但你能分到多少，只有自己在晚高峰测过才知道。</p>
+  </section>
+
+  <section id="latency" aria-labelledby="h-lat">
+    <div class="sec-head"><h2 id="h-lat">三、机场延迟</h2><a class="more" href="/low-latency/">低延迟机场专题 →</a></div>
+    <p>延迟是数据一去一回所花的时间，单位毫秒。它主要由物理距离和路由决定：节点离你越近、离目标服务器越近，延迟越低。资料库的延迟截图里，各品牌美国节点的平均延迟在 {Math.min(...usAvg)}–{Math.max(...usAvg)} ms，亚洲节点普遍低得多。</p>
+    <p>要注意「延迟」有好几种测法：客户端里显示的节点延迟、测速工具报告的延迟、品牌方测速里的 TLS 握手延迟，三者数值差别很大，不能混着比。详细对照见<a href="/low-latency/">低延迟机场</a>专题。</p>
+  </section>
+
+  <section id="jitter" aria-labelledby="h-jit">
+    <div class="sec-head"><h2 id="h-jit">四、网络抖动</h2></div>
+    <p>抖动是延迟的波动幅度。平均延迟告诉你「一般要等多久」，抖动告诉你「这个等待时间稳不稳」。视频会议里声音断续、画面一卡一卡，多半是抖动大，而不是平均延迟高。</p>
+    <p>资料库里只有单次测速读数附带抖动值，共 {own.length} 条，最低 {Math.min(...jit)} ms，最高 {Math.max(...jit)} ms，相差数十倍。样本太少，不足以评价任何品牌，但足以说明：抖动是一个差别很大、值得自己测的指标。测速工具一般会同时报告延迟和抖动，验证时把两个数都记下来。</p>
+  </section>
+
+  <section id="loss" aria-labelledby="h-loss">
+    <div class="sec-head"><h2 id="h-loss">五、网络丢包率</h2></div>
+    <p>丢包率是发出的数据包中没有到达对端的比例。对下载来说，丢包会触发重传并让传输协议主动降速，表现为速度忽高忽低；对实时语音和游戏，丢掉的包没有机会重传，直接表现为卡顿或掉线。</p>
+    <p><strong>资料库中目前没有任何品牌的丢包率记录</strong>，本站也没有独立测试，因此不对任何品牌的丢包情况下结论。延迟截图里的「超时节点」与丢包不是一回事：超时说明那一刻节点没有响应，丢包率需要对同一节点连续发送大量探测包才能得出。有条件的读者可以用 ping 或 mtr 这类工具，对常用节点做几分钟的连续测试。</p>
+  </section>
+
+  <section id="peak" aria-labelledby="h-peak">
+    <div class="sec-head"><h2 id="h-peak">六、高峰期网络稳定性</h2><a class="more" href="/stable/">稳定机场专题 →</a></div>
+    <p>每晚 20:00–23:00 是用网高峰。这段时间里，家庭宽带所在的小区网络、运营商的国际出口、机场的入口服务器和落地节点都更拥挤，其中任何一段变窄，整体速度就跟着下降。所以评价一家机场，晚高峰的表现比白天的重要得多。</p>
+    <p>资料库里有一组能说明高峰影响的数据：同一品牌在上午的单次读数接近 200 Mbps，而另一天晚高峰的三条读数只有 7–13 Mbps。它们的日期、节点和网络环境都不同，不能当作严格对比，但足以提醒读者不要拿白天的测速结果推断晚上的体验。成因与自查办法见<a href="/articles/wangaofeng-biansu-yuanyin/">晚高峰为什么变慢</a>，验证步骤见<a href="/stable/#verify">7 天验证法</a>。</p>
+  </section>
+
+  <section id="gigabit" aria-labelledby="h-giga">
+    <div class="sec-head"><h2 id="h-giga">七、千兆网络</h2><a class="more" href="/gigabit/">千兆机场专题 →</a></div>
+    <p>千兆即 1000 Mbps，理论下载速度约 125 MB/s。要真正用到千兆，从家宽签约速率、路由器网口、网线、Wi-Fi，到国际出口和节点带宽，每一段都不能低于千兆，现实中很难同时满足。资料库里达到千兆量级的读数，全部来自品牌方在 9 Gbps 测试线路上的测试；资料方的单次读数最高为 {Math.max(...own.map((r) => r.down))} Mbps。完整分析见<a href="/gigabit/">千兆机场</a>专题。</p>
+  </section>
+
+  <section id="lines" aria-labelledby="h-lines">
+    <div class="sec-head"><h2 id="h-lines">八、不同线路类型</h2></div>
+    <p>线路类型描述的是流量从国内到境外节点走哪条路。常见的有四类：</p>
+    <div class="table-wrap">
+      <table>
+        <caption>常见线路类型（名称在行业内用法不完全统一；品牌标注属于品牌宣称）</caption>
+        <thead><tr><th scope="col">类型</th><th scope="col">大致含义</th><th scope="col">特点</th><th scope="col" class="r">资料库中标注的品牌数</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">IPLC 专线</th><td>国际专用线路，点对点、不经公共国际出口</td><td>受晚高峰公共出口拥堵的影响小；成本高</td><td class="r num">{tagCount('IPLC')}</td></tr>
+          <tr><th scope="row">IEPL 专线</th><td>以太网方式交付的国际专线</td><td>与 IPLC 同属专线，带宽调整更灵活</td><td class="r num">{tagCount('IEPL')}</td></tr>
+          <tr><th scope="row">BGP 入口</th><td>入口同时接入多家运营商</td><td>改善不同运营商用户到入口这一段</td><td class="r num">{tagCount('BGP')}</td></tr>
+          <tr><th scope="row">中转 / 直连</th><td>经中转服务器转发，或直接连接境外节点</td><td>成本低；直连更受国际出口影响</td><td class="r num">{tagCount('中转') + tagCount('直连')}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>资料库 {N} 家品牌全部在线路类型里写了「专线」：只标 IPLC 的 {onlyIPLC} 家，只标 IEPL 的 {onlyIEPL} 家，两者都提到的 {both} 家。当所有品牌都自称专线时，这个标签的区分度就很有限了。更有信息量的是那些把线路讲细的品牌：{tiered.map((b, i) => <>{i > 0 && '、'}<a href={brandUrl(b)}>{b.name}</a>（{b.lineTypeLabel.replace('线路类型', '').replace(/[（）]/g, '') || '按地区'}标注）</>)}。</p>
+    <p>本站无法独立验证任何品牌的线路真实性。读者能做的核对包括：看套餐页是否按档位分别标注线路、直接问客服、观察同地区节点的延迟是否整齐，以及在月付期内比较白天与晚高峰的差距。名词解释与核对方法见<a href="/articles/iepl-iplc-bgp-xianlu/">线路类型解读</a>。</p>
+  </section>
+
+  <section id="protocol" aria-labelledby="h-proto">
+    <div class="sec-head"><h2 id="h-proto">九、代理协议</h2></div>
+    <p>协议是客户端和节点之间通信的方式。资料库里有协议资料的 {protoKnown} 家品牌中，标注 VLESS 的 {protoCount['VLESS'] || 0} 家，Shadowsocks {protoCount['Shadowsocks'] || 0} 家，Trojan {protoCount['Trojan'] || 0} 家，Hysteria2 {protoCount['Hysteria2'] || 0} 家（一家品牌可同时支持多种）；另有 {N - protoKnown} 家暂无公开的协议资料。</p>
+    <p>对多数用户来说，协议主要影响客户端兼容性：较新的协议需要较新的客户端内核才能识别。使用官方客户端时不需要关心协议；自己导入订阅时，如果节点列表显示不全，通常是客户端版本太旧。本站不对协议的性能或安全性做未经验证的比较。</p>
+  </section>
+
+  <section id="tools" aria-labelledby="h-tools">
+    <div class="sec-head"><h2 id="h-tools">十、工具与延伸阅读</h2></div>
+    <div class="grid g3">
+      <div class="card"><h3><a href="/network/mbps/#convert">Mbps ↔ MB/s 换算</a></h3><p class="small">输入任一单位，得到另一单位的数值。</p></div>
+      <div class="card"><h3><a href="/network/mbps/#download">下载耗时估算</a></h3><p class="small">按文件大小和带宽估算理论下载时间。</p></div>
+      <div class="card"><h3><a href="/network/mbps/#traffic">流量消耗估算</a></h3><p class="small">按码率和每天使用时长估算每月流量。</p></div>
+    </div>
+    {posts.length > 0 && (
+      <>
+        <h3 style="margin-top:20px">相关文章</h3>
+        <ul>{posts.map((p) => <li><a href={articleUrl(p)}>{p.data.title}</a>：{p.data.summary.slice(0, 46)}……</li>)}</ul>
+      </>
+    )}
+    <p class="small muted">名词速查见<a href="/wiki/">机场知识百科</a>；数据口径见<a href="/methodology/">评测方法与数据来源</a>。资料核实日期 {SITE.dataDate}。</p>
+  </section>
+</Base>

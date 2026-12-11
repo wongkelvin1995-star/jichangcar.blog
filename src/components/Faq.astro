@@ -1,0 +1,14 @@
+---
+// FAQ 以普通标题 + 段落输出，全部内容在初始 HTML 中可见（不依赖 JS 展开）。
+interface QA { q: string; a: string }
+interface Props { items: QA[]; heading?: 'h3' | 'h4' }
+const { items, heading: H = 'h3' } = Astro.props;
+---
+<div class="qa-plain">
+  {items.map((i) => (
+    <>
+      <H>{i.q}</H>
+      <p set:html={i.a} />
+    </>
+  ))}
+</div>

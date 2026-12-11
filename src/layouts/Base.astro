@@ -1,0 +1,174 @@
+---
+import '../styles/global.css';
+import { SITE, MAIN_NAV, FOOTER_NAV, DISCLOSURE, abs, iso } from '../data/site';
+import Sidebar from '../components/Sidebar.astro';
+import Logo from '../components/Logo.astro';
+
+interface Crumb { name: string; href: string }
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  crumbs?: Crumb[];
+  ogType?: 'website' | 'article' | 'profile';
+  ogImage?: string;
+  schema?: Record<string, unknown>[];
+  published?: string;
+  modified?: string;
+  side?: boolean;
+  noindex?: boolean;
+  pageType?: string;
+  pageExtra?: Record<string, unknown>;
+}
+const { title, description, path, crumbs = [], ogType = 'website', ogImage = SITE.ogImage, schema = [], published = SITE.launched, modified = SITE.launched, side = true, noindex = false, pageType = 'WebPage', pageExtra = {} } = Astro.props;
+const canonical = abs(path);
+const isHome = path === '/';
+const trail: Crumb[] = [{ name: '首页', href: '/' }, ...crumbs];
+const graph: Record<string, unknown>[] = [
+  { '@type': 'WebSite', '@id': `${SITE.url}/#website`, url: `${SITE.url}/`, name: SITE.name, description: SITE.description, inLanguage: SITE.lang, publisher: { '@id': `${SITE.url}/#organization` } },
+  { '@type': 'Organization', '@id': `${SITE.url}/#organization`, name: SITE.name, url: `${SITE.url}/`, logo: { '@type': 'ImageObject', url: abs(SITE.logo), width: 512, height: 512 } },
+  {
+    '@type': pageType,
+    '@id': `${canonical}#webpage`,
+    url: canonical,
+    name: title,
+    description,
+    inLanguage: SITE.lang,
+    isPartOf: { '@id': `${SITE.url}/#website` },
+    datePublished: iso(published),
+    dateModified: iso(modified),
+    ...(isHome || noindex ? {} : { breadcrumb: { '@id': `${canonical}#breadcrumb` } }),
+    ...pageExtra,
+  },
+  ...(isHome || noindex
+    ? []
+    : [{ '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`, itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.href) })) }]),
+  ...schema,
+];
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
+const cur = (href: string) => (href === '/' ? isHome : path.startsWith(href));
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author.name} />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+    <meta name="theme-color" content="#161B22" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={abs(ogImage)} />
+    {ogType === 'article' && (
+      <>
+        <meta property="article:published_time" content={iso(published)} />
+        <meta property="article:modified_time" content={iso(modified)} />
+        <meta property="article:author" content={abs(SITE.author.path)} />
+      </>
+    )}
+    {ogType === 'profile' && <meta property="profile:username" content={SITE.author.id} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={abs(ogImage)} />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <script type="application/ld+json" set:html={jsonLd} />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">跳到正文</a>
+    <div class="topbar">
+      <div class="wrap">
+        <span class="topbar-slogan">{SITE.slogan}</span>
+        <span>品牌资料核实日期：<time datetime={SITE.dataDate}>{SITE.dataDate}</time> · <a href="/disclosure/">推广披露</a></span>
+      </div>
+    </div>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="机场车首页">
+          <Logo />
+          <span><span class="brand-name">机场车</span><span class="brand-sub">JICHANGCAR.BLOG</span></span>
+        </a>
+        <div class="header-cta">
+          <a class="btn sm light ghost-light" href="/pricing/">价格对比</a>
+          <a class="btn sm" href="/selector/">筛选机场</a>
+          <label class="nav-btn" for="nav-t">菜单</label>
+        </div>
+      </div>
+      <!-- 小屏导航开关：纯 CSS（复选框 + label），不依赖脚本 -->
+      <input type="checkbox" id="nav-t" class="nav-t" aria-label="展开或收起导航菜单" />
+      <nav class="site-nav" aria-label="主导航">
+        <div class="wrap">
+          <ul>
+            {MAIN_NAV.map((n) => (
+              <li><a href={n.href} aria-current={cur(n.href) ? 'page' : undefined}>{n.label}</a></li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+    </header>
+    {!isHome && !noindex && (
+      <nav class="crumbs" aria-label="面包屑导航">
+        <div class="wrap">
+          <ol>
+            {trail.map((c, i) => (
+              <li>{i === trail.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</li>
+            ))}
+          </ol>
+        </div>
+      </nav>
+    )}
+    <slot name="hero" />
+    <div class:list={['wrap', 'layout', { 'has-side': side }]}>
+      <main class="main" id="main">
+        <slot />
+      </main>
+      {side && <Sidebar path={path} />}
+    </div>
+    <footer class="site-footer">
+      <div class="wrap">
+        <nav class="foot-grid" aria-label="网站底部导航">
+          {FOOTER_NAV.map((col) => (
+            <div>
+              <h2>{col.title}</h2>
+              <ul>
+                {col.items.map((i) => (<li><a href={i.href}>{i.label}</a></li>))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div class="foot-bottom">
+          <p>{DISCLOSURE.short}详见<a href="/disclosure/">推广披露</a>。</p>
+          <p>本站内容为资料整理与知识解读，品牌价格、节点与政策以各品牌官网结算页为准；页面所列测速记录来自资料方或品牌方，本站暂无独立实测，不构成速度或可用性保证。请遵守所在地法律法规，合规使用网络服务。</p>
+          <p>© {SITE.year} {SITE.name} · {SITE.domain} · 内容负责人：<a href={SITE.author.path}>凯文</a> · <a href="/contact/">联系与纠错</a> · <a href="/privacy/">隐私政策</a> · <a href="/sitemap.xml">Sitemap</a></p>
+        </div>
+      </div>
+    </footer>
+    <a class="to-top" href="#top" aria-label="回到顶部" hidden>↑</a>
+    <script is:inline>
+      // 1) 表格超出容器时加上 is-scrollable：显示「左右滑动」提示与固定首列的分隔阴影。
+      // 2) 页面滚动一屏以上时显示「回到顶部」。两者都只是界面辅助，不影响内容。
+      (function () {
+        var w = document.querySelectorAll('.table-wrap');
+        function u() { for (var i = 0; i < w.length; i++) w[i].classList.toggle('is-scrollable', w[i].scrollWidth > w[i].clientWidth + 2); }
+        if (w.length) { u(); window.addEventListener('resize', u); window.addEventListener('load', u); }
+        var t = document.querySelector('.to-top');
+        if (t) {
+          var on = false;
+          var s = function () { var v = window.scrollY > 900; if (v !== on) { on = v; t.hidden = !v; } };
+          window.addEventListener('scroll', s, { passive: true });
+          s();
+        }
+      })();
+    </script>
+  </body>
+</html>

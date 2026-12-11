@@ -1,0 +1,132 @@
+---
+import Base from '../layouts/Base.astro';
+import { ALL_BRANDS, META, withLatency, withOwnerSpeed, withBrandSpeed, withoutTests } from '../lib/brands';
+import { SITE } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const title = '评测方法与数据来源：资料核查、指标算式与测速标注规则｜机场车';
+const description = `机场车的评测方法与数据来源说明：${N} 家品牌资料的来源与核实日期、资料状态标注、品牌宣称与测试数据的区分、价格指标算式、排行榜与筛选器口径、评分模型现状，以及本站的局限。`;
+---
+<Base title={title} description={description} path="/methodology/" crumbs={[{ name: '评测方法与数据来源', href: '/methodology/' }]}>
+  <header>
+    <span class="kicker">Methodology</span>
+    <h1>评测方法与数据来源</h1>
+    <p class="lead">这一页说明机场车的数据从哪里来、怎样整理、哪些结论能下、哪些不能下。先给出最重要的三点：品牌资料来自资料方整理的资料库，不是本站逐家核实；<strong>本站目前没有独立实测</strong>；所有品牌<strong>暂无评分</strong>。</p>
+  </header>
+
+  <section id="source" aria-labelledby="h-source">
+    <div class="sec-head"><h2 id="h-source">一、数据来源</h2></div>
+    <div class="table-wrap">
+      <table>
+        <caption>本站使用的资料</caption>
+        <thead><tr><th scope="col">资料</th><th scope="col">内容</th><th scope="col">来源与日期</th><th scope="col">本站的处理</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">品牌资料库</th><td>{N} 家品牌的定位、套餐价格、流量规则、线路与节点、客户端、付款退款、优惠码、推广链接</td><td>《{META.sourceFile.replace(/\.md$/, '')}》，资料方标注「依据站长核实数据，2026-12-09 核对」，原始来源标注为 jichangjiedian.blog</td><td>用脚本逐字段解析为结构化数据，不改写数值；缺失字段显示「暂无公开资料」</td></tr>
+          <tr><th scope="row">节点延迟截图整理</th><td>{withLatency().length} 家品牌各一个时段的客户端节点延迟</td><td>资料方站长提供的客户端截图，测试日期 2026-11-29 至 2026-12-02</td><td>原样展示统计值与资料方的限制说明，标注「非本站实测」</td></tr>
+          <tr><th scope="row">单次测速读数</th><td>{withOwnerSpeed().length} 家品牌的单节点下载、上传、延迟、抖动</td><td>资料方站长提供，2026-10-28 与 2026-11-10</td><td>全部列出（含偏低的读数），标注「单次读数」</td></tr>
+          <tr><th scope="row">品牌方测速</th><td>{withBrandSpeed().length} 家品牌各地区的速度中位数与 TLS 延迟</td><td>品牌方提供，2026-04 至 2026-09；MiaoKo 测速机器人，珠海联通 9 Gbps 测试线路</td><td>标注「品牌方提供」，说明其反映带宽上限</td></tr>
+          <tr><th scope="row">品牌标识</th><td>20 家品牌的 LOGO 图片</td><td>随资料库提供的素材</td><td>仅用于识别品牌；其余品牌以文字首字代替</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>资料库中有 {withoutTests().length} 家品牌的测速一栏为「待观察」，本站对它们同样没有任何速度或稳定性数据。</p>
+  </section>
+
+  <section id="status" aria-labelledby="h-status">
+    <div class="sec-head"><h2 id="h-status">二、资料状态与复核周期</h2></div>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>资料状态的含义</caption>
+        <thead><tr><th scope="col">状态</th><th scope="col">判定标准</th><th scope="col">页面上的呈现</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">已核实</th><td>有原始资料支持，且在复核周期内</td><td>正常呈现，注明资料日期</td></tr>
+          <tr><th scope="row">品牌宣称</th><td>来自品牌官网、套餐页或宣传材料的描述性说法</td><td>标注「品牌宣称」「品牌标注」或「品牌定位」，不作为本站结论</td></tr>
+          <tr><th scope="row">资料已过期</th><td>超过复核周期未复核，或已知发生变化</td><td>标注原资料日期，不用于榜单</td></tr>
+          <tr><th scope="row">暂无公开资料</th><td>资料库中没有该字段</td><td>如实写明，不推测填充</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>复核周期：</strong>价格、优惠码、运营状态 30 天；测速与延迟数据 30 天；节点、线路、协议、客户端兼容性 90 天；退款政策与客服渠道 180 天。当前全部品牌资料的核实日期为 {SITE.dataDate}。需要说明的是，「已核实」指资料方的核实，本站没有逐家登录各品牌官网复核；下单前请以官网结算页为准。</p>
+  </section>
+
+  <section id="claims" aria-labelledby="h-claims">
+    <div class="sec-head"><h2 id="h-claims">三、品牌宣称、第三方数据与本站实测的区分</h2></div>
+    <ul>
+      <li><strong>品牌宣称：</strong>品牌定位、最大优势、适合人群、线路类型、「不限速」、流媒体与 AI 工具名单等。这些内容在品牌资料页中单独成节，并注明不是本站的评价。</li>
+      <li><strong>资料方提供的数据：</strong>延迟截图整理与单次测速读数。资料库原文把它们称为「站长实测」，本站统一改称「资料方站长提供」，因为它们不是机场车做的测试。</li>
+      <li><strong>品牌方提供的数据：</strong>品牌方测速与连通性检测，统一标注「品牌方提供」。</li>
+      <li><strong>本站实测：</strong>暂无。因此全站不以本站口吻使用「实测」「亲测」「长期使用」等说法。</li>
+    </ul>
+  </section>
+
+  <section id="metrics" aria-labelledby="h-metrics">
+    <div class="sec-head"><h2 id="h-metrics">四、价格指标的算式</h2></div>
+    <div class="table-wrap">
+      <table>
+        <caption>派生指标（只做算术，不引入新数据）</caption>
+        <thead><tr><th scope="col">指标</th><th scope="col">算式</th><th scope="col">取值范围</th><th scope="col">注意</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">入门月付</th><td>常规周期套餐中月付价的最小值</td><td>不含名称或说明中带「限时」「限量」「活动」的档位</td><td>限时档单独标出</td></tr>
+          <tr><th scope="row">最低年付</th><td>所有按年计价套餐中年付价的最小值</td><td>含年付小包</td><td>年付小包流量少，不与常规套餐直接比较</td></tr>
+          <tr><th scope="row">年付折月价</th><td>年付价 ÷ 12</td><td>同上</td><td>保留两位小数</td></tr>
+          <tr><th scope="row">每 GB 成本</th><td>月付价 ÷ 每月流量（GB）</td><td>常规周期套餐</td><td>1 TB 按 1000 GB 计；假设节点倍率为 1x</td></tr>
+          <tr><th scope="row">流量包每 GB</th><td>一次性价格 ÷ 流量（GB）</td><td>不限时流量包</td><td>与周期套餐分开比较</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>所有价格均为资料核实日的标价，未计优惠码。读者可以用<a href="/pricing/">价格对比表</a>与各品牌资料页的套餐表复算任意一个数字。</p>
+  </section>
+
+  <section id="ranking" aria-labelledby="h-ranking">
+    <div class="sec-head"><h2 id="h-ranking">五、排行榜、展示顺序与筛选器的口径</h2></div>
+    <ul>
+      <li><strong>编辑展示顺序：</strong>首页与资料库前 15 家的先后由本站运营方确定。它不是测试结果，也不是评分排名。</li>
+      <li><strong>可复算榜单：</strong><a href="/ranking/">机场排行榜</a>只按上表的价格指标排序，覆盖全部 {N} 家品牌，全部使用同一算式。推广返利不参与排序计算。</li>
+      <li><strong>速度与稳定性：</strong>因为现有数据来自不同日期、不同时段、不同环境，且多为单次读数，本站不发布速度排行和稳定性排行，只列出带来源的记录。</li>
+      <li><strong>筛选器：</strong><a href="/selector/">智能机场筛选器</a>的预算与流量条件要求同一个套餐同时满足；速度档位只在资料库存在达到该数值的读数时才判定为满足，没有速度资料的品牌列为「无法判定」。</li>
+    </ul>
+  </section>
+
+  <section id="score" aria-labelledby="h-score">
+    <div class="sec-head"><h2 id="h-score">六、评分模型：已定义，暂未启用</h2></div>
+    <p>本站计划使用的评价模型满分 100 分，分七个维度。评分只依据可验证的资料；任何一个维度资料不足时显示「待评估」，七个维度没有全部完成评估就不给总分。</p>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>评价模型与当前状态</caption>
+        <thead><tr><th scope="col">维度</th><th scope="col" class="r">分值</th><th scope="col">评分所需资料</th><th scope="col">当前状态</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">网络稳定性</th><td class="r num">25</td><td>多时段连接与掉线记录、高峰时段表现</td><td>待评估（无多时段数据）</td></tr>
+          <tr><th scope="row">节点及线路质量</th><td class="r num">20</td><td>节点与线路资料、延迟与速度测试</td><td>待评估（无本站测试）</td></tr>
+          <tr><th scope="row">套餐性价比</th><td class="r num">20</td><td>已核实的价格、流量、周期与限制</td><td>有资料，以榜单形式呈现，不折算成分数</td></tr>
+          <tr><th scope="row">客户端兼容性</th><td class="r num">10</td><td>系统支持、订阅导入的实际验证</td><td>待评估（未实际验证）</td></tr>
+          <tr><th scope="row">服务可靠性</th><td class="r num">10</td><td>运营记录、公告与故障处理记录</td><td>待评估</td></tr>
+          <tr><th scope="row">客服与售后</th><td class="r num">10</td><td>客服渠道、响应记录、退款条款</td><td>待评估（无响应记录）</td></tr>
+          <tr><th scope="row">信息透明度</th><td class="r num">5</td><td>官网信息完整度、条款公开程度</td><td>待评估</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>因此目前所有品牌的总分一律显示<strong>「暂无评分」</strong>。本站不输出星级，也不在结构化数据中使用 Review 或 AggregateRating。</p>
+  </section>
+
+  <section id="plan" aria-labelledby="h-plan">
+    <div class="sec-head"><h2 id="h-plan">七、今后的测试记录应包含什么</h2></div>
+    <p>当本站开始做自己的测试时，每条记录至少包含以下字段，缺一项就不称为「本站实测」：</p>
+    <ul>
+      <li>测试日期与时段（例如 20:00–22:00）；测试所在地区与运营商；设备与系统；客户端及版本；测速工具；</li>
+      <li>被测品牌、套餐与节点；延迟、丢包、下载、上传；样本次数；原始截图或日志。</li>
+    </ul>
+    <p>所有品牌将在相同条件下测试，结果无论好坏都如实发布；单次结果不写成长期表现，条件不同的数据不直接比较。</p>
+  </section>
+
+  <section id="limits" aria-labelledby="h-limits">
+    <div class="sec-head"><h2 id="h-limits">八、本站的局限</h2></div>
+    <ul>
+      <li>品牌资料依赖单一资料方，本站未逐家向品牌核实。</li>
+      <li>没有独立实测，无法回答「哪家最快、最稳」。</li>
+      <li>页面中的品牌链接是推广链接，本站可能因此获得返利。详见<a href="/disclosure/">推广披露</a>。</li>
+      <li>价格与政策变化快，页面可能滞后于官网。</li>
+    </ul>
+    <p>发现错误请通过<a href="/contact/">联系页面</a>指出；更正规则见<a href="/editor/">编辑规范与纠错</a>。</p>
+    <p class="small muted">本页最后更新：<time datetime={SITE.launched}>{SITE.launched}</time></p>
+  </section>
+</Base>

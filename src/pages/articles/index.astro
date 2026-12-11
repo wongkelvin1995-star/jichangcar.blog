@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getArticles, articleUrl, CATEGORIES } from '../../lib/content';
+import { SITE, abs } from '../../data/site';
+
+const posts = await getArticles();
+const cats = (Object.keys(CATEGORIES) as (keyof typeof CATEGORIES)[]).map((c) => ({ c, ...CATEGORIES[c], posts: posts.filter((p) => p.data.category === c) })).filter((x) => x.posts.length);
+const title = '机场车原创文章：机场选购、Mbps 网络知识与测速解读｜机场车';
+const description = `机场车原创文章中心：围绕机场推荐与选购的 ${posts.length} 篇原创文章，涵盖机场怎么选、Mbps 与带宽、线路类型、延迟与晚高峰、价格算法、流量估算和客户端订阅，均由凯文署名并注明资料来源。`;
+const schema = [{ '@type': 'ItemList', '@id': abs('/articles/#list'), name: '机场车原创文章', numberOfItems: posts.length, itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.data.title, url: abs(articleUrl(p)) })) }];
+---
+<Base title={title} description={description} path="/articles/" crumbs={[{ name: '原创文章', href: '/articles/' }]} schema={schema} pageType="CollectionPage">
+  <header>
+    <span class="kicker">Articles</span>
+    <h1>原创文章中心</h1>
+    <p class="lead">这里是机场车的长文。每篇文章回答一个具体问题，先讲清概念，再用品牌资料库里的真实数据举例，并在文末列出资料来源。文章由<a href={SITE.author.path}>凯文</a>署名；本站没有独立实测，文中引用的测速资料都注明了来源口径。</p>
+  </header>
+
+  {cats.map((cat) => (
+    <section aria-labelledby={`h-${cat.c}`}>
+      <div class="sec-head"><h2 id={`h-${cat.c}`}>{cat.label}</h2><a class="more" href={cat.hub}>{cat.hubLabel} →</a></div>
+      <ul class="post-list">
+        {cat.posts.map((p) => (
+          <li>
+            <h3><a href={articleUrl(p)}>{p.data.title}</a></h3>
+            <p>{p.data.summary}</p>
+            <p class="meta">作者：<a href={SITE.author.path}>凯文</a> · 发布 <time datetime={p.data.publishedAt}>{p.data.publishedAt}</time>{p.data.updatedAt !== p.data.publishedAt && <> · 更新 <time datetime={p.data.updatedAt}>{p.data.updatedAt}</time></>}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <section aria-labelledby="h-plan">
+    <div class="sec-head"><h2 id="h-plan">写作规则</h2></div>
+    <ul>
+      <li>一篇文章只解决一个主要问题；同一问题不重复建页，已有文章优先更新。</li>
+      <li>价格、节点、测速等信息注明资料时间；品牌宣称与测试数据分开写。</li>
+      <li>「发布时间」不改动；「最后更新」只在事实、数据或结论变化时更新。</li>
+      <li>文章内不放推广链接，品牌名链接到本站资料页。</li>
+    </ul>
+    <p>后续选题会围绕读者的真实问题逐步扩展，暂无资料支撑的题目不会为了凑数量而发布。编辑标准详见<a href="/editor/">编辑规范与纠错</a>。</p>
+  </section>
+</Base>

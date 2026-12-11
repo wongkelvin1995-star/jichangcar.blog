@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import AuthorCard from '../components/AuthorCard.astro';
+import { ALL_BRANDS } from '../lib/brands';
+import { SITE, abs } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const title = '关于机场车：一个围绕高速网络与机场选购的资料型博客｜机场车';
+const description = `关于机场车（jichangcar.blog）：由凯文运营的机场推荐与高速网络选购博客，整理 ${N} 家机场的品牌资料、Mbps 网络知识与价格对比；说明本站做什么、不做什么，以及内容怎样产生。`;
+const schema = [{ '@type': 'AboutPage', '@id': abs('/about/#about'), name: title, about: { '@id': `${SITE.url}/#organization` } }];
+---
+<Base title={title} description={description} path="/about/" crumbs={[{ name: '关于机场车', href: '/about/' }]} schema={schema}>
+  <header>
+    <span class="kicker">About</span>
+    <h1>关于机场车</h1>
+    <p class="lead">机场车（{SITE.domain}）是一个围绕「机场推荐」和高速网络选购的资料型博客。名字里的「车」取自选车的思路：买车的人会看排量、油耗、保养成本，再按自己的路况和预算挑；选机场也应该这样，先看带宽、流量、线路和价格，再对照自己的用途。</p>
+  </header>
+
+  <section aria-labelledby="h-who">
+    <div class="sec-head"><h2 id="h-who">谁在运营</h2></div>
+    <p>本站由<a href={SITE.author.path}>凯文</a>运营并负责全部内容。凯文是一名网络爱好者，关注机场服务、网络加速技术与互联网连接体验，机场车是凯文把这些资料整理出来、分享给有同样需求的读者的地方。</p>
+    <p>本站通过推广链接获得收入：站内品牌的「访问官网」链接带有推广参数，你通过它们注册或购买时本站可能获得返利。这一点在每个相关页面都有说明，详见<a href="/disclosure/">推广披露</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-do">
+    <div class="sec-head"><h2 id="h-do">本站做什么</h2></div>
+    <ul>
+      <li><strong>整理品牌资料。</strong>把 {N} 家机场的套餐价格、流量、线路、节点、客户端、付款与退款政策整理成<a href="/providers/">结构化资料库</a>，注明来源与核实日期（当前为 {SITE.dataDate}）。</li>
+      <li><strong>提供可复算的比较。</strong><a href="/pricing/">价格对比表</a>和<a href="/ranking/">排行榜</a>只使用公开的价格指标，算式写在页面上。</li>
+      <li><strong>提供筛选工具。</strong><a href="/selector/">智能机场筛选器</a>按预算、流量、地区、速度档位等条件筛选，结果只来自资料库。</li>
+      <li><strong>讲清网络知识。</strong><a href="/network/">网络性能研究中心</a>、<a href="/wiki/">知识百科</a>和<a href="/articles/">原创文章</a>解释 Mbps、带宽、延迟、线路类型这些看懂资料所需的概念。</li>
+      <li><strong>提示风险。</strong><a href="/risk/">机场风险观察</a>整理可核实的风险信号与应对办法。</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-not">
+    <div class="sec-head"><h2 id="h-not">本站不做什么</h2></div>
+    <ul>
+      <li><strong>不冒充实测。</strong>本站目前没有独立实测。页面上的测速记录来自资料方或品牌方，逐条标注来源。</li>
+      <li><strong>不打分、不评星。</strong>在拥有可验证的测试资料之前，所有品牌「暂无评分」。</li>
+      <li><strong>不发布缺乏依据的排名。</strong>不发布速度排行和稳定性排行；编辑展示顺序明确标注为非性能排名。</li>
+      <li><strong>不虚构。</strong>不虚构用户评价、在线率、测试数据、作者资历，也不展示动态跳动的「实时」数字。</li>
+      <li><strong>不提供规避法律的指导。</strong>请读者遵守所在地的法律法规。</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <div class="sec-head"><h2 id="h-how">内容怎样产生、怎样更新</h2></div>
+    <p>品牌数据由脚本从资料库解析生成，不经手工改写数值。专题页与文章的整理、起草使用了 AI 工具协助，由凯文审阅并对内容负责。每篇文章标注真实的发布时间与最后更新时间；只有事实、数据或结论发生变化时才更新日期。</p>
+    <p>本站于 <time datetime={SITE.launched}>{SITE.launched}</time> 上线，当前围绕 {SITE.year} 年的品牌资料建设。年份相关的标题只会在完成新一年的资料复核之后更换，旧年度的研究内容会作为档案保留，规则见<a href="/editor/#year">编辑规范</a>。数据口径与局限见<a href="/methodology/">评测方法与数据来源</a>。</p>
+  </section>
+
+  <section aria-labelledby="h-contact">
+    <div class="sec-head"><h2 id="h-contact">联系与纠错</h2></div>
+    <p>发现信息有误、资料过期，或是品牌方对内容有异议，请通过<a href="/contact/">联系页面</a>告诉我们。本站核实后更正，并在<a href="/editor/#corrections">更正记录</a>中公开。</p>
+    <AuthorCard />
+  </section>
+</Base>

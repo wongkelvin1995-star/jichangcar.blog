@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import { ALL_BRANDS, FEATURED, OTHERS, brandUrl, yuan, gb, perGB, or, cyclePlans, trafficStats, type Brand } from '../lib/brands';
+import { SITE } from '../data/site';
+const TS = trafficStats();
+
+const N = ALL_BRANDS.length;
+const title = `机场价格对比 ${SITE.year}：${N} 家机场月付、年付与每 GB 成本对比表｜机场车`;
+const description = `${N} 家机场品牌的套餐价格对比：入门月付、每月流量、最低年付与折月价、每 GB 成本、不限时流量包与优惠码，资料核实日期 ${SITE.dataDate}，未计优惠码。`;
+const tiers = [
+  { label: '轻量档：每月 100–200 GB', min: 100, max: 200 },
+  { label: '中量档：每月 300–500 GB', min: 300, max: 500 },
+  { label: '大流量档：每月 1000 GB 以上', min: 1000, max: 99999 },
+];
+const tierRows = tiers.map((t) => ({
+  ...t,
+  rows: ALL_BRANDS.map((b) => {
+    const p = cyclePlans(b).filter((x) => !x.limited && x.prices.monthly && x.trafficGB && x.trafficGB >= t.min && x.trafficGB <= t.max).sort((a, c) => a.prices.monthly! - c.prices.monthly!)[0];
+    return p ? { b, p } : null;
+  }).filter(Boolean).sort((a, c) => a!.p.prices.monthly! - c!.p.prices.monthly!) as { b: Brand; p: Brand['plans'][number] }[],
+}));
+const packs = ALL_BRANDS.flatMap((b) => b.plans.filter((p) => p.kind === 'dataPack' && p.oneTime && p.trafficGB).map((p) => ({ b, p, v: p.oneTime! / p.trafficGB! }))).sort((a, b) => a.v - b.v);
+const row = (b: Brand) => b;
+---
+<Base title={title} description={description} path="/pricing/" crumbs={[{ name: '机场价格对比', href: '/pricing/' }]}>
+  <header>
+    <span class="kicker">Pricing</span>
+    <h1>机场价格对比表：{N} 家品牌的月付、年付与每 GB 成本</h1>
+    <p class="lead">把 {N} 家机场的价格放进同一套口径里比较。所有数字来自品牌资料库，核实日期 {SITE.dataDate}，是未计优惠码的标价；实际成交价以各品牌官网结算页为准。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-how">
+    <div class="sec-head"><h2 id="h-how">三种价格口径，分别回答什么问题</h2></div>
+    <div class="grid g3">
+      <div class="card"><h3>入门月付</h3><p class="small">「最少花多少钱能先用起来」。取常规周期套餐的最低月付价，限时/活动档不算。适合第一次购买、想先试一个月的人。</p></div>
+      <div class="card"><h3>年付折月价</h3><p class="small">「长期用，每月摊下来多少」。年付价 ÷ 12。注意最低年付通常是每月只有几十 GB 的年付小包，不能和常规套餐直接比。</p></div>
+      <div class="card"><h3>每 GB 成本</h3><p class="small">「流量单价是多少」。月付价 ÷ 每月流量。流量大户看这个；但最低的每 GB 成本往往出现在最贵的档位。</p></div>
+    </div>
+    <p>三种口径的算法、各自会误导人的地方，见<a href="/articles/jichang-jiage-duibi-suanfa/">机场价格对比的三种算法</a>。想按预算直接筛选，请用<a href="/selector/">智能机场筛选器</a>；按指标排序的结果在<a href="/ranking/">机场排行榜</a>。</p>
+  </section>
+
+  <section id="all" aria-labelledby="h-all">
+    <div class="sec-head"><h2 id="h-all">{N} 家机场价格总表</h2></div>
+    <p>先列编辑展示的 {FEATURED.length} 家（按编辑展示顺序，非性能排名），再列资料库其他 {OTHERS.length} 家（按资料库顺序）。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>机场价格总表（资料核实日期 {SITE.dataDate}；未计优惠码；「—」为资料中未列）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col" class="r">入门月付</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">该档年付</th><th scope="col" class="r">最低年付</th><th scope="col" class="r">年付折月</th><th scope="col" class="r">最低每 GB</th><th scope="col" class="r">最高档流量</th><th scope="col">优惠码</th></tr></thead>
+        <tbody>
+          {[...FEATURED, ...OTHERS].map(row).map((b) => (
+            <tr>
+              <th scope="row"><span class="brand-inline"><BrandLogo brand={b} size={22} /><a href={brandUrl(b)}>{b.name}</a></span></th>
+              <td class="r num">{yuan(b.derived.minMonthly)}</td><td class="r num">{gb(b.derived.minMonthlyGB)}</td>
+              <td class="r num">{b.derived.yearlyOfMinPlan ? yuan(b.derived.yearlyOfMinPlan) : '—'}</td>
+              <td class="r num">{yuan(b.derived.cheapestYearly)}</td><td class="r num">{b.derived.cheapestYearlyPerMonth ? `¥${b.derived.cheapestYearlyPerMonth.toFixed(2)}` : '—'}</td>
+              <td class="r num">{perGB(b.derived.bestCostPerGB)}</td><td class="r num">{gb(b.derived.maxMonthlyGB)}</td>
+              <td>{b.coupon ? `${b.coupon.code}${b.coupon.discount ? `（${b.coupon.discount.replace(/（.*$/, '')}）` : ''}` : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">「该档年付」是入门月付那一档的年付价；「最低年付」是品牌所有按年计价套餐里最便宜的一个。优惠码为资料库记录，适用范围与是否有效以结算页为准，详见各品牌资料页。</p>
+  </section>
+
+  {tierRows.map((t, ti) => (
+    <section aria-labelledby={`h-tier-${ti}`}>
+      <div class="sec-head"><h2 id={`h-tier-${ti}`}>{t.label}</h2></div>
+      <p>{ti === 0 ? '适合以网页、社交、AI 工具为主，偶尔看视频的单人用户。' : ti === 1 ? '适合每天看较长时间高清视频，或两三个人共用的情况。' : '适合多人长期共用、常看高码率视频或有大量下载需求的情况。'}表内为各品牌落在该流量区间内月付最低的一个常规周期套餐，按月付从低到高排列；没有落在该区间套餐的品牌不列出。</p>
+      <div class="table-wrap">
+        <table>
+          <caption>{t.label}：各品牌最低月付套餐（共 {t.rows.length} 家）</caption>
+          <thead><tr><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">月付</th><th scope="col" class="r">年付</th><th scope="col" class="r">月付每 GB</th><th scope="col">线路（品牌标注）</th></tr></thead>
+          <tbody>
+            {t.rows.map(({ b, p }) => (
+              <tr><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{p.name}</td><td class="r num">{gb(p.trafficGB)}</td><td class="r num">{yuan(p.prices.monthly)}</td><td class="r num">{p.prices.yearly ? yuan(p.prices.yearly) : '—'}</td><td class="r num">¥{(p.prices.monthly! / p.trafficGB!).toFixed(3)}</td><td>{b.lineTags.filter((x) => ['IEPL', 'IPLC', 'BGP', '中转'].includes(x)).join(' / ') || or(b.lineType)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
+  <section aria-labelledby="h-pack">
+    <div class="sec-head"><h2 id="h-pack">不限时流量包价格对比</h2></div>
+    <p>不限时流量包一次购买、用完为止、不过期，适合用量很小或只当备用的人。它的每 GB 单价普遍高于周期套餐：下表最低的也在 ¥{packs[0].v.toFixed(2)}/GB 左右，而周期套餐的入门档多在 ¥0.13–0.20/GB。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>不限时流量包（按每 GB 单价从低到高，共 {packs.length} 个）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col">流量包</th><th scope="col" class="r">流量</th><th scope="col" class="r">价格</th><th scope="col" class="r">每 GB</th><th scope="col">资料备注</th></tr></thead>
+        <tbody>
+          {packs.map(({ b, p, v }) => (
+            <tr><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{p.name}</td><td class="r num">{gb(p.trafficGB)}</td><td class="r num">{yuan(p.oneTime)}</td><td class="r num">¥{v.toFixed(3)}</td><td class="small">{(p.raw.match(/（(.+)）/) || [])[1] || '—'}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-tips">
+    <div class="sec-head"><h2 id="h-tips">看价格表时容易忽略的四件事</h2></div>
+    <ol>
+      <li><strong>流量可能不结转。</strong>资料库里有 {TS.reset} 家写明流量按周期重置，其中 {TS.noCarry} 家明确写了未用完不结转，其余没有写明。按实际用量选档，比追求最低每 GB 成本更省钱。</li>
+      <li><strong>年付折扣与风险是一起买的。</strong>年付多为月付总价的 8 折或 85 折，但退款条款多数写「以客服答复为准」。先月付验证，再考虑长周期，风险提示见<a href="/risk/">机场风险观察</a>。</li>
+      <li><strong>倍率会改变实际单价。</strong>多数品牌标注全节点 1x 倍率；若常用节点倍率高于 1x，实际每 GB 成本要相应上调。</li>
+      <li><strong>价格不等于体验。</strong>这一页不涉及速度与稳定性。便宜的套餐可能没有任何测速资料，请同时参考<a href="/speed-test/">机场测速记录</a>。</li>
+    </ol>
+  </section>
+</Base>

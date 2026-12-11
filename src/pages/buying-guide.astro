@@ -1,0 +1,130 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import { ALL_BRANDS, byMinMonthly, supportsRefund, withoutTests } from '../lib/brands';
+import { getArticles, articleUrl } from '../lib/content';
+import { SITE, abs } from '../data/site';
+
+const N = ALL_BRANDS.length;
+const mm = byMinMonthly();
+const viaSupport = ALL_BRANDS.filter((b) => /客服/.test(b.subscription)).length;
+const refundYes = ALL_BRANDS.filter((b) => supportsRefund(b) === 'yes').length;
+const refundNo = ALL_BRANDS.filter((b) => supportsRefund(b) === 'no').length;
+const refundOther = N - refundYes - refundNo;
+const noTrial = ALL_BRANDS.filter((b) => /无免费试用|不提供试用/.test(b.support.trial)).length;
+const fiveRegion = ALL_BRANDS.filter((b) => b.regions.length === 5).length;
+const posts = await getArticles();
+const guide = posts.filter((p) => p.data.category === 'guide' || p.data.category === 'pricing' || p.data.category === 'client');
+const title = `机场选购指南 ${SITE.year}：从定用途到月付验证的六步流程与核对清单｜机场车`;
+const description = `机场选购指南：按用途与预算、每月流量、线路与节点、客户端、付款退款、月付验证六个步骤讲清机场怎么选，每一步对应可查的品牌资料与工具，附下单前核对清单。`;
+const steps = [
+  { name: '确定用途与预算', text: '先写下最常做的三件事和每月愿意付的金额，再去看品牌。' },
+  { name: '估算每月流量', text: '按码率和使用时长估算用量，选流量刚好够的档位。' },
+  { name: '核对线路与节点地区', text: '确认常用地区有节点，了解品牌标注的线路类型。' },
+  { name: '确认客户端与订阅方式', text: '确认你的系统受支持，问清订阅链接如何获取。' },
+  { name: '看清付款、退款与试用', text: '在付款前读一遍退款条款，没有明确条款按不可退处理。' },
+  { name: '先月付，在晚高峰验证', text: '买最低月付档，连续几晚测速，满意后再考虑长周期。' },
+];
+const schema = [{ '@type': 'HowTo', '@id': abs('/buying-guide/#howto'), name: '机场选购指南：六个步骤选出适合自己的机场', description: '从确定用途到月付验证的机场选购流程。', step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.name, text: s.text, url: abs(`/buying-guide/#step-${i + 1}`) })) }];
+---
+<Base title={title} description={description} path="/buying-guide/" crumbs={[{ name: '机场选购指南', href: '/buying-guide/' }]} schema={schema}>
+  <header>
+    <span class="kicker">Buying Guide</span>
+    <h1>机场选购指南：六个步骤选出适合自己的机场</h1>
+    <p class="lead">选机场容易陷入两种误区：要么只看谁便宜，要么只看谁的宣传数字大。这份指南给出一个固定的判断顺序，每一步都告诉你该看哪项资料、在本站哪里查。走完六步，你得到的不是「最好的机场」，而是一个适合你、并且验证过的选择。</p>
+  </header>
+  <Disclosure />
+
+  <nav class="panel" aria-label="选购步骤">
+    <ol style="margin:0">{steps.map((s, i) => <li><a href={`#step-${i + 1}`}>{s.name}</a>：{s.text}</li>)}</ol>
+  </nav>
+
+  <section id="step-1" aria-labelledby="h-s1" style="margin-top:32px">
+    <div class="sec-head"><h2 id="h-s1">第一步：确定用途与预算</h2></div>
+    <p>把你最常做的事写下来。不同用途看重的指标完全不同：</p>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>用途与该优先看的指标</caption>
+        <thead><tr><th scope="col">主要用途</th><th scope="col">优先看</th><th scope="col">可以放宽</th><th scope="col">去哪看</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">网页、社交、AI 工具</th><td>稳定连接、节点地区、价格</td><td>带宽、流量</td><td><a href="/budget/">便宜机场</a></td></tr>
+          <tr><th scope="row">高清视频、流媒体</th><td>每月流量、晚高峰带宽</td><td>延迟</td><td><a href="/value/">性价比机场</a></td></tr>
+          <tr><th scope="row">大文件下载、同步</th><td>带宽读数、每 GB 成本</td><td>延迟</td><td><a href="/high-speed/">高速机场</a></td></tr>
+          <tr><th scope="row">视频会议、远程办公</th><td>延迟、抖动、上传带宽</td><td>流量</td><td><a href="/low-latency/">低延迟机场</a></td></tr>
+          <tr><th scope="row">多人、多设备共用</th><td>流量、设备数限制</td><td>—</td><td><a href="/pricing/">价格对比表</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>预算方面，资料库 {N} 家品牌的入门月付在 ¥{mm[0].derived.minMonthly}–{mm[mm.length - 1].derived.minMonthly} 之间，多数为 ¥18–25。先定一个上限，可以避免被高档套餐的「每 GB 更便宜」带着走。</p>
+  </section>
+
+  <section id="step-2" aria-labelledby="h-s2">
+    <div class="sec-head"><h2 id="h-s2">第二步：估算每月流量</h2></div>
+    <p>流量按 GB 计，是套餐分档的主要依据。估算方法是「码率 × 时长」：码率 5 Mbps 的视频每天看 2 小时，一个月约 135 GB。网页、聊天、AI 对话消耗很小，视频才是流量的主要去向。</p>
+    <p>用<a href="/network/mbps/#traffic">流量估算工具</a>算出一个数字后，选「刚好够用并略有余量」的档位。周期套餐的流量按周期重置，资料库里不少品牌明确写明用不完不结转，买大了并不划算；不够用时通常可以买重置包或升级。估算思路详见<a href="/articles/meiyue-liuliang-gusuan/">每月需要多少流量</a>。</p>
+  </section>
+
+  <section id="step-3" aria-labelledby="h-s3">
+    <div class="sec-head"><h2 id="h-s3">第三步：核对线路与节点地区</h2></div>
+    <p><strong>节点地区</strong>决定你能「出现」在哪里。资料库 {N} 家品牌都覆盖香港、台湾、日本、新加坡、美国，其中 {fiveRegion} 家只有这 5 个地区；如果你需要韩国、英国、德国等其他地区，要专门筛选。</p>
+    <p><strong>线路类型</strong>是品牌对线路的自我标注，如 IEPL、IPLC 专线、BGP 入口、中转。专线理论上受晚高峰影响更小，但这属于品牌宣称，而且资料库里所有品牌都标注了专线。更有用的做法是：留意品牌是否按套餐档位区分线路（入门档可能与高档不同），并把线路当作筛选条件而不是结论。名词解释见<a href="/articles/iepl-iplc-bgp-xianlu/">线路类型解读</a>。</p>
+    <p>有测速或延迟资料的品牌，可以在<a href="/speed-test/">机场测速记录</a>里看具体数字；资料库中有 {withoutTests().length} 家没有任何测速资料，对它们只能靠自己验证。</p>
+  </section>
+
+  <section id="step-4" aria-labelledby="h-s4">
+    <div class="sec-head"><h2 id="h-s4">第四步：确认客户端与订阅方式</h2></div>
+    <p>买之前确认两件事：你的设备系统在不在支持列表里；你打算用官方客户端还是第三方客户端。</p>
+    <ul>
+      <li><strong>官方客户端</strong>：账号登录即用，适合不想配置的人。iOS 用户要问清客户端的获取方式。</li>
+      <li><strong>第三方客户端</strong>（Clash 系、Shadowrocket 等）：需要订阅链接。资料库 {N} 家里有 {viaSupport} 家注明订阅链接要联系客服获取或开通，不能在用户中心自助复制。习惯用第三方客户端的人，下单前先问客服「我买的这个套餐能不能拿到订阅链接」。</li>
+    </ul>
+    <p>各品牌的系统支持、设备数限制和订阅说明都保留在<a href="/providers/">品牌资料页</a>里；整体情况见<a href="/articles/kehuduan-dingyue-daoru/">机场客户端与订阅导入</a>。</p>
+  </section>
+
+  <section id="step-5" aria-labelledby="h-s5">
+    <div class="sec-head"><h2 id="h-s5">第五步：看清付款、退款与试用</h2></div>
+    <p>这一步最容易被跳过，也最影响出问题时的损失。资料库的现状是：</p>
+    <div class="statline">
+      <div class="stat"><b>{refundYes}</b><span>家明确写可申请或提供退款</span></div>
+      <div class="stat"><b>{refundNo}</b><span>家明确写不退款</span></div>
+      <div class="stat"><b>{refundOther}</b><span>家写「以客服答复为准」、未公开或暂无资料</span></div>
+      <div class="stat"><b>{noTrial}</b><span>家明确写无免费试用</span></div>
+    </div>
+    <p>也就是说，对大多数品牌，你应当按「付了就退不了」来决定第一笔买多大。付款方式以支付宝最常见，部分品牌支持微信或 USDT；无论哪种，都只在品牌官网的结算页付款，并保留订单截图。</p>
+  </section>
+
+  <section id="step-6" aria-labelledby="h-s6">
+    <div class="sec-head"><h2 id="h-s6">第六步：先月付，在晚高峰验证</h2></div>
+    <p>前五步都是看资料，最后一步是亲手验证。买最低的月付档，然后：</p>
+    <ol>
+      <li>在晚上 9 点前后，用你自己的网络对常用节点测速，连续测几天；</li>
+      <li>用真实任务检验：看一段视频、开一次会、下一个文件；</li>
+      <li>有问题时找一次客服，看回复速度和解决能力；</li>
+      <li>一个月后再决定续月付、换年付，还是换一家。</li>
+    </ol>
+    <p>完整的记录方法见<a href="/stable/#verify">7 天验证法</a>。年付通常能省 15%–20%，等验证之后再享受这个折扣并不晚。</p>
+  </section>
+
+  <section aria-labelledby="h-check">
+    <div class="sec-head"><h2 id="h-check">下单前核对清单</h2></div>
+    <ul>
+      <li>我每月大约用多少 GB？选的档位流量是否够、是否明显过剩？</li>
+      <li>常用地区有节点吗？常用节点的倍率是 1x 吗？</li>
+      <li>我的设备系统受支持吗？需要订阅链接的话，这个套餐能拿到吗？</li>
+      <li>退款条款怎么写？有没有试用？</li>
+      <li>这是官网结算页吗？优惠码填了之后金额对吗？</li>
+      <li>第一笔是不是月付？</li>
+      <li>有没有别家机场或其他方案作备用？</li>
+    </ul>
+    <p>想快速缩小范围，把上面的答案填进<a href="/selector/">智能机场筛选器</a>。风险方面的提醒集中在<a href="/risk/">机场风险观察</a>。</p>
+  </section>
+
+  {guide.length > 0 && (
+    <section aria-labelledby="h-posts">
+      <div class="sec-head"><h2 id="h-posts">选购相关文章</h2><a class="more" href="/articles/">全部文章 →</a></div>
+      <ul class="post-list">
+        {guide.map((p) => (<li><h3><a href={articleUrl(p)}>{p.data.title}</a></h3><p>{p.data.summary}</p></li>))}
+      </ul>
+    </section>
+  )}
+</Base>

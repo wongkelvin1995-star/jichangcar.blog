@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { FOOTER_NAV } from '../data/site';
+---
+<Base title="页面不存在（404）｜机场车" description="你访问的页面不存在或已移动。可以从机场推荐首页、智能机场筛选器、品牌资料库或文章中心继续浏览。" path="/404.html" noindex side={false}>
+  <header style="text-align:center;padding:24px 0">
+    <span class="kicker">404</span>
+    <h1>这个页面不存在</h1>
+    <p class="lead">地址可能输入有误，或者页面已经移动。可以从下面的入口继续。</p>
+    <p><a class="btn" href="/">返回机场推荐首页</a> <a class="btn ghost" href="/selector/">打开智能筛选器</a></p>
+  </header>
+  <nav class="grid g4" aria-label="站点导航">
+    {FOOTER_NAV.map((col) => (
+      <div class="card"><h2 style="font-size:1rem">{col.title}</h2><ul style="list-style:none;padding:0;margin:0">{col.items.map((i) => <li><a href={i.href}>{i.label}</a></li>)}</ul></div>
+    ))}
+  </nav>
+</Base>

@@ -1,0 +1,44 @@
+---
+import { type Brand, brandUrl, yuan, gb, or, speedEvidence, NO_TEST } from '../lib/brands';
+import AffLink from './AffLink.astro';
+import BrandLogo from './BrandLogo.astro';
+interface Props { brand: Brand; heading?: 'h3' | 'h4' }
+const { brand: b, heading: H = 'h3' } = Astro.props;
+const d = b.derived;
+const ev = speedEvidence(b);
+const testLine = !b.tests.length
+  ? `${NO_TEST}；资料方亦无测速资料`
+  : [
+      ev.latency ? `延迟截图：${ev.latency.responded}/${ev.latency.nodes} 节点响应，平均 ${ev.latency.avgMs} ms` : '',
+      ev.ownerMax !== null ? `站长单次读数：${ev.ownerMin === ev.ownerMax ? ev.ownerMax : `${ev.ownerMin}–${ev.ownerMax}`} Mbps` : '',
+      ev.brandMax !== null ? '品牌方提供测速 1 组' : '',
+    ].filter(Boolean).join('；') + `（均非本站实测）`;
+---
+<article class="brand-card" id={`brand-${b.slug}`}>
+  <header>
+    <BrandLogo brand={b} />
+    <div>
+      <H><a href={brandUrl(b)}>{b.name}</a></H>
+      <div class="tags">
+        
+        {b.lineTags.filter((t) => ['IEPL', 'IPLC', 'BGP', '中转'].includes(t)).map((t) => <span class="tag">{t}</span>)}
+      </div>
+    </div>
+    {b.editorialOrder && <span class="order">编辑展示<br />第 {b.editorialOrder} 位</span>}
+  </header>
+  <div class="body">
+    <p class="pos">{or(b.positioning)}<span class="muted small">（品牌定位，资料方整理）</span></p>
+    <dl class="kv">
+      <dt>最低月付</dt><dd><strong class="num">{yuan(d.minMonthly)}</strong> / {gb(d.minMonthlyGB)}（{or(d.minMonthlyPlan)}）</dd>
+      <dt>最低年付</dt><dd><span class="num">{yuan(d.cheapestYearly)}</span>（{or(d.cheapestYearlyPlan)}，折合 <span class="num">{yuan(d.cheapestYearlyPerMonth === null ? null : Math.round(d.cheapestYearlyPerMonth * 100) / 100)}</span>/月）</dd>
+      <dt>节点</dt><dd>{b.nodeCountText ? `${b.nodeCountText} 个` : '数量暂无公开资料'} · {b.regions.slice(0, 5).join('、')}{b.regions.length > 5 ? ` 等 ${b.regions.length} 地` : ''}</dd>
+      <dt>线路</dt><dd>{or(b.lineType)}</dd>
+      <dt>客户端</dt><dd>{b.osList.length ? b.osList.join(' / ') : '系统支持暂无公开资料'}；Clash 导入：{or(b.clashImport)}</dd>
+      <dt>测速资料</dt><dd>{testLine}</dd>
+    </dl>
+  </div>
+  <footer>
+    <a class="btn sm dark" href={brandUrl(b)}>查看资料页</a>
+    <AffLink brand={b} class="btn sm ghost" />
+  </footer>
+</article>

@@ -1,0 +1,26 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+*.log
+
+# 本地工具配置
+.claude/
+
+# 内部资料：不进入公开仓库（保留在本地）
+# 品牌资料库原文 source-data/brands/机场资料库_*.md 是构建必需文件，需要提交
+source-data/author/
+source-data/brand-logos/
+source-data/latency-screenshots/
+source-data/brand-digest.md
+source-data/brands/00_*.md
+reports/
+scripts/make-reports.mjs
+/BUILD-REPORT.md
+/SEO-AUDIT.md
+/KEYWORD-MAPPING.md
+/CONTENT-PLAN.md
+/BRAND-VERIFICATION.md
+/PERFORMANCE-DATA.md
+/BING-SUBMISSION-CHECKLIST.md

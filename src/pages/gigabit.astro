@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import { ALL_BRANDS, withOwnerSpeed, withBrandSpeed, speedEvidence, brandUrl } from '../lib/brands';
+import { SITE } from '../data/site';
+
+const bsp = withBrandSpeed();
+const giga = bsp.map((b) => ({ b, t: b.tests.find((t) => t.type === 'brand-speed')!, regs: speedEvidence(b).brandRegions.filter((r) => r.mbps >= 1000), all: speedEvidence(b).brandRegions })).sort((a, b) => b.regs.length - a.regs.length);
+const gigaYes = giga.filter((g) => g.regs.length > 0);
+const own = withOwnerSpeed().map((b) => ({ b, ev: speedEvidence(b) })).sort((a, b) => b.ev.ownerMax! - a.ev.ownerMax!);
+const claims = ALL_BRANDS.map((b) => ({ b, line: b.trafficRules.find((r) => /\d+\s*Mbps/i.test(r)) })).filter((x) => x.line);
+const title = `千兆机场是什么：1000 Mbps 带宽上限与实际速度的差距｜机场车`;
+const description = `千兆机场专题：解释 1000 Mbps 的含义与理论下载速度，整理 ${gigaYes.length} 家品牌方测速中达到千兆的地区读数（9 Gbps 测试线路）与资料方单次读数，说明家宽、Wi-Fi 与国际出口如何限制实际速度。`;
+---
+<Base title={title} description={description} path="/gigabit/" crumbs={[{ name: '千兆机场', href: '/gigabit/' }]}>
+  <header>
+    <span class="kicker">Gigabit</span>
+    <h1>千兆机场：1000 Mbps 是带宽上限，不是到手速度</h1>
+    <p class="lead">「千兆机场」「千兆专线」是机场宣传里的高频词。这一页把它拆开讲：千兆到底是多少，资料库里有哪些数据和千兆沾边，以及从节点的千兆带宽到你下载器里的数字，中间隔着什么。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-def">
+    <div class="sec-head"><h2 id="h-def">千兆是多少</h2></div>
+    <p>千兆指 1000 Mbps，也写作 1 Gbps。按 1 字节 = 8 比特换算，理论下载速度约为 <strong>125 MB/s</strong>：一个 10 GB 的文件，在全程跑满千兆的理想情况下大约 80 秒下完。常见档位对照如下，更细的换算可以用<a href="/network/mbps/">Mbps 换算工具</a>。</p>
+    <div class="table-wrap narrow">
+      <table>
+        <caption>带宽与理论下载速度对照（未计协议开销，实际值略低）</caption>
+        <thead><tr><th scope="col">带宽</th><th scope="col" class="r">理论下载速度</th><th scope="col" class="r">下载 10 GB 约需</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">100 Mbps</th><td class="r num">12.5 MB/s</td><td class="r num">13 分 20 秒</td></tr>
+          <tr><th scope="row">300 Mbps</th><td class="r num">37.5 MB/s</td><td class="r num">4 分 27 秒</td></tr>
+          <tr><th scope="row">500 Mbps</th><td class="r num">62.5 MB/s</td><td class="r num">2 分 40 秒</td></tr>
+          <tr><th scope="row">1000 Mbps</th><td class="r num">125 MB/s</td><td class="r num">1 分 20 秒</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-data">
+    <div class="sec-head"><h2 id="h-data">资料库里与「千兆」有关的三类数据</h2></div>
+
+    <h3>一、品牌方测速：{gigaYes.length} 家有地区中位数达到 1000 Mbps</h3>
+    <p>{bsp.length} 家品牌提供了自己的测速结果，其中 {gigaYes.length} 家至少有一个地区的平均速度中位数达到或超过 1000 Mbps。必须注意测试条件：<strong>珠海联通 9 Gbps 测试线路、32 线程</strong>。在这样的线路上跑出千兆以上，说明节点的带宽上限够高，但不说明家用宽带用户能用到这个速度。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>品牌方测速中达到千兆的地区（品牌方提供，非本站实测；按达到千兆的地区数排列）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col">测试日期</th><th scope="col">中位数 ≥ 1000 Mbps 的地区</th><th scope="col">未达千兆的地区</th></tr></thead>
+        <tbody>
+          {giga.map(({ b, t, regs, all }) => (
+            <tr>
+              <th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{t.when}</td>
+              <td>{regs.length ? regs.map((r) => `${r.region} ${r.mbps.toLocaleString('en-US')}`).join('、') : '无'}</td>
+              <td>{all.filter((r) => r.mbps < 1000).map((r) => `${r.region} ${r.mbps}`).join('、') || '无'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">单位 Mbps。可以看到，即使在同一家品牌内，美国、台湾等地区的读数也常常远低于香港、新加坡。</p>
+
+    <h3>二、资料方单次读数：最高一条 {own[0].ev.ownerMax} Mbps</h3>
+    <p>资料方站长在普通测速工具（IPCheck.ing，Cloudflare 测速）上得到的单节点读数里，最高的一条是 <a href={brandUrl(own[0].b)}>{own[0].b.name}</a> 的 {own[0].ev.ownerMax} Mbps（{own[0].ev.ownerReadings.find((r) => r.down === own[0].ev.ownerMax)!.when.replace(/（.*$/, '')}），接近但未达到千兆；其余品牌的最高读数为{own.slice(1).map(({ b, ev }) => `${b.name}$ ${ev.ownerMax} Mbps`).join('、')}。这些都是单次读数，发起测试的网络环境多数未注明。</p>
+
+    <h3>三、品牌宣称的带宽上限</h3>
+    {claims.length ? (
+      <ul>{claims.map(({ b, line }) => <li><a href={brandUrl(b)}>{b.name}</a>：资料原文「{line}」（品牌宣称，本站未验证）。</li>)}</ul>
+    ) : <p>资料库中没有品牌明确写出带宽上限数值。</p>}
+    <p>结论要说得克制一点：<strong>目前没有任何本站独立数据，能证明某一家机场在普通家用宽带环境下稳定达到千兆。</strong>现有资料只能说明，一部分品牌的节点带宽上限在千兆以上。</p>
+  </section>
+
+  <section aria-labelledby="h-gap">
+    <div class="sec-head"><h2 id="h-gap">从节点千兆到到手速度，中间隔着什么</h2></div>
+    <p>实际速度由整条链路上最窄的一段决定。对想用到千兆的人来说，下面每一环都得是千兆：</p>
+    <div class="grid g2">
+      <div class="card"><h3>家里的宽带</h3><p class="small">签约速率不到千兆，后面的一切都无从谈起。先确认套餐的下行速率，再看上行：家宽上行通常远低于下行。</p></div>
+      <div class="card"><h3>路由器与网线</h3><p class="small">百兆网口、五类线、老旧路由器都会把速度限制在 100 Mbps 以内。千兆需要千兆网口和超五类及以上网线。</p></div>
+      <div class="card"><h3>Wi-Fi</h3><p class="small">无线速率受协议、频段、距离和干扰影响，隔一堵墙就可能掉一半。验证速度时尽量用网线直连。</p></div>
+      <div class="card"><h3>国际出口与跨境段</h3><p class="small">晚高峰的公共国际出口是最常见的瓶颈。专线可以绕开公共出口，但专线带宽同样由所有用户共享。</p></div>
+      <div class="card"><h3>节点负载</h3><p class="small">节点带宽是共享的。测速图上的千兆是「这台节点最多能给多少」，不是「分给你多少」。</p></div>
+      <div class="card"><h3>代理加密开销与设备性能</h3><p class="small">流量经过加密与转发，手机、软路由等设备的处理能力也可能成为上限，高速率下尤其明显。</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-check">
+    <div class="sec-head"><h2 id="h-check">想要接近千兆的体验，自查清单</h2></div>
+    <ol>
+      <li>不连机场，用网线直连测一次本地网速，确认家宽确实能跑到 900 Mbps 以上。</li>
+      <li>在<a href="/selector/">筛选器</a>里把速度档位设为 1000 Mbps，看哪些品牌有读数依据，并留意依据是「品牌方提供」还是「资料方单次读数」。</li>
+      <li>购买月付，选离你近的地区（通常是香港、新加坡、日本），在晚高峰用同一工具测三次以上。</li>
+      <li>同时测上传。资料库的单次读数显示，下载几百 Mbps 的节点，上传可能只有个位数。</li>
+      <li>用真实的大文件下载再验证一次，测速工具的多线程峰值往往比单线程下载高。</li>
+    </ol>
+    <p>大多数人的日常使用远用不到千兆。如果你的需求是看视频和办公，把注意力放在<a href="/stable/">稳定性</a>和<a href="/value/">每 GB 成本</a>上更实际。延伸阅读：<a href="/articles/qianzhao-jichang-zhenxiang/">「千兆机场」是什么意思</a>、<a href="/high-speed/">高速机场推荐</a>。</p>
+    <p class="small muted">资料核实日期 {SITE.dataDate}；本页最后更新 <time datetime={SITE.launched}>{SITE.launched}</time>。</p>
+  </section>
+</Base>

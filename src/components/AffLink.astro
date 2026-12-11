@@ -1,0 +1,8 @@
+---
+// 推广链接统一出口：rel="sponsored nofollow noopener"，并带可见的「推广」标识。
+// suffix={false} 用于链接旁已经放了「推广链接」标签的场合，避免重复标注。
+import type { Brand } from '../lib/brands';
+interface Props { brand: Brand; label?: string; class?: string; suffix?: boolean }
+const { brand, label, class: cls = 'btn sm', suffix = true } = Astro.props;
+---
+<a href={brand.affUrl} class={cls} rel="sponsored nofollow noopener" target="_blank" data-aff={brand.slug}>{label ?? `访问${brand.name}官网`}{suffix && <span class="small" aria-hidden="true">（推广）</span>}</a>

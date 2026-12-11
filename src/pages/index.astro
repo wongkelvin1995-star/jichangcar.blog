@@ -1,0 +1,299 @@
+---
+import Base from '../layouts/Base.astro';
+import BrandCard from '../components/BrandCard.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import Disclosure from '../components/Disclosure.astro';
+import SpeedTable from '../components/SpeedTable.astro';
+import Faq from '../components/Faq.astro';
+import AuthorCard from '../components/AuthorCard.astro';
+import { SITE, abs } from '../data/site';
+import { ALL_BRANDS, FEATURED, byCostPerGB, byMinMonthly, byCheapestYearly, withLatency, withOwnerSpeed, withBrandSpeed, withoutTests, speedEvidence, brandUrl, yuan, gb, perGB, or, supportsRefund, type BrandSpeedRegion } from '../lib/brands';
+import { HOME_FAQ, FAQ_COUNT, faqSchema } from '../data/faq';
+import { TERMS } from '../data/wiki';
+import { getArticles, articleUrl, CATEGORIES } from '../lib/content';
+
+const N = ALL_BRANDS.length;
+const posts = await getArticles();
+const cost = byCostPerGB();
+const cheapM = byMinMonthly();
+const cheapY = byCheapestYearly();
+const lat = withLatency();
+const own = withOwnerSpeed();
+const bsp = withBrandSpeed();
+const ownerMax = own.map((b) => ({ b, v: speedEvidence(b).ownerMax! })).sort((a, b) => b.v - a.v);
+const over1000 = bsp.filter((b) => (speedEvidence(b).brandMax || 0) >= 1000).length;
+const asiaLat = lat.flatMap((b) => (speedEvidence(b).latency!.regions as any[]).filter((r) => r.region !== '美国' && r.avgMs).map((r) => r.avgMs as number));
+const founded2026 = ALL_BRANDS.filter((b) => b.founded.startsWith('2026')).length;
+const foundedKnown = ALL_BRANDS.filter((b) => b.founded).length;
+const refundOpen = ALL_BRANDS.filter((b) => ['unknown', 'unpublished'].includes(supportsRefund(b))).length;
+const viaSupport = ALL_BRANDS.filter((b) => /客服/.test(b.subscription)).length;
+const wikiPick = ['mbps', 'mbs', 'latency', 'jitter', 'iplc', 'iepl', 'multiplier', 'subscription'].map((id) => TERMS.find((t) => t.id === id)!);
+
+const schema = [
+  {
+    '@type': 'ItemList',
+    '@id': `${SITE.url}/#featured`,
+    name: `${SITE.year} 机场推荐品牌资料（编辑展示顺序，非性能排名）`,
+    numberOfItems: FEATURED.length,
+    itemListElement: FEATURED.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: abs(brandUrl(b)) })),
+  },
+  faqSchema(HOME_FAQ, `${SITE.url}/#faq`),
+];
+const cats = [
+  { href: '/high-speed/', title: '高速机场', icon: 'M3 13a9 9 0 1 1 18 0M12 13l4-6', text: '看带宽读数：谁测的、在哪条线路上测的、是单次还是中位数。', fig: `${own.length} 家有资料方单次读数（${ownerMax[ownerMax.length - 1].v}–${ownerMax[0].v} Mbps），${bsp.length} 家有品牌方提供测速` },
+  { href: '/stable/', title: '稳定机场', icon: 'M3 12h4l2-6 4 12 2-6h6', text: '看晚高峰和多时段表现，单次响应率只能当参考。', fig: `${lat.length} 家有延迟截图整理，暂无连续多日数据` },
+  { href: '/value/', title: '性价比机场', icon: 'M4 19V5m0 14h16M8 15l4-5 3 3 5-7', text: '按每 GB 成本比较，同时看入门档与大流量档两个口径。', fig: `周期套餐最低每 GB 成本 ${perGB(cost[0].derived.bestCostPerGB)}–${perGB(cost[cost.length - 1].derived.bestCostPerGB)}` },
+  { href: '/budget/', title: '便宜机场', icon: 'M12 3v18M7 7h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8', text: '只看绝对花费：入门月付与年付小包。', fig: `入门月付 ${yuan(cheapM[0].derived.minMonthly)} 起，年付小包 ${yuan(cheapY[0].derived.cheapestYearly)}/年 起` },
+  { href: '/gigabit/', title: '千兆机场', icon: 'M13 2 4 14h7l-1 8 9-12h-7z', text: '区分「节点带宽上限」与「你能用到的速度」。', fig: `${over1000} 家的品牌方测速有地区中位数 ≥ 1000 Mbps（9 Gbps 测试线路）` },
+  { href: '/low-latency/', title: '低延迟机场', icon: 'M12 7v5l3 2M12 3a9 9 0 1 0 9 9', text: '延迟主要由节点距离决定，亚洲节点普遍低于美国节点。', fig: `延迟截图中亚洲地区平均延迟 ${Math.min(...asiaLat)}–${Math.max(...asiaLat)} ms` },
+];
+---
+<Base title={SITE.title} description={SITE.description} path="/" schema={schema}>
+  <section slot="hero" class="hero" aria-labelledby="home-h1">
+    <div class="wrap">
+      <div>
+        <span class="kicker">{SITE.year} 机场推荐 · 高速网络选购</span>
+        <h1 id="home-h1">{SITE.h1}</h1>
+        <p class="slogan">{SITE.slogan}</p>
+        <p>{SITE.intro}</p>
+        <div class="actions">
+          <a class="btn" href="/selector/">打开智能筛选器</a>
+          <a class="btn light" href="#featured">查看 {FEATURED.length} 家品牌资料</a>
+          <a class="btn ghost" style="color:#fff;border-color:#5b6676" href="/pricing/">价格对比表</a>
+        </div>
+        <p class="hero-meta">内容负责人：<a href={SITE.author.path}>凯文</a> · 品牌资料核实日期 <time datetime={SITE.dataDate}>{SITE.dataDate}</time> · 页面更新 <time datetime={SITE.launched}>{SITE.launched}</time></p>
+      </div>
+      <aside class="gauge-box" aria-label="资料库概览">
+        <h2>资料库概览</h2>
+        <svg viewBox="0 0 200 112" role="img" aria-label="速度仪表盘示意图，刻度为 100、300、500、1000 Mbps 四个筛选档位">
+          <path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="#2f3a48" stroke-width="14" stroke-linecap="round" />
+          <path d="M20 100a80 80 0 0 1 119-70" fill="none" stroke="#e6e9ee" stroke-width="14" stroke-linecap="round" />
+          <path d="M139 30a80 80 0 0 1 41 70" fill="none" stroke="#C82026" stroke-width="14" stroke-linecap="round" />
+          <path d="M100 100 148 44" stroke="#C82026" stroke-width="5" stroke-linecap="round" />
+          <circle cx="100" cy="100" r="8" fill="#fff" />
+          <g fill="#9aa4b2" font-size="10" font-family="monospace"><text x="16" y="82">100</text><text x="52" y="34">300</text><text x="112" y="20">500</text><text x="160" y="70">1000</text></g>
+        </svg>
+        <dl>
+          <dt>收录品牌</dt><dd>{N} 家</dd>
+          <dt>编辑展示品牌</dt><dd>{FEATURED.length} 家</dd>
+          <dt>有测速或延迟资料</dt><dd>{N - withoutTests().length} 家</dd>
+          <dt>本站独立实测</dt><dd>暂无</dd>
+          <dt>品牌评分</dt><dd>暂无评分</dd>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <nav aria-label="首页专题导航" class="panel" style="margin-bottom:32px">
+    <strong>专题导航：</strong>
+    <a href="#quick">快速入口</a> · <a href="#cats">六大分类</a> · <a href="#selector">智能筛选</a> · <a href="#featured">品牌资料</a> · <a href="#high-speed">高速</a> · <a href="#stable">稳定</a> · <a href="#value">性价比</a> · <a href="#pricing">价格对比</a> · <a href="#speed">测速数据</a> · <a href="#network">网络研究</a> · <a href="#wiki">百科</a> · <a href="#articles">文章</a> · <a href="#risk">风险观察</a> · <a href="#faq">FAQ</a> · <a href="#editor">编辑与披露</a>
+  </nav>
+
+  <Disclosure />
+
+  <section aria-labelledby="h-intro">
+    <div class="sec-head"><h2 id="h-intro">高速网络怎么选：先看需求，再看机场推荐</h2></div>
+    <p class="lead">选机场，本质上是在选一条从你家宽带通往目标网站的线路。线路有多宽（带宽，Mbps）、每月能跑多少数据（流量，GB）、晚上会不会堵（稳定性）、要花多少钱，这四件事决定了使用体验。</p>
+    <p>很多机场推荐只给一张品牌名单。机场车的做法不太一样：我们把 {N} 家品牌的套餐价格、每月流量、线路类型、节点地区、客户端支持、付款与退款政策整理成结构化资料，注明资料核实日期；测速数据则逐条写清是谁提供的、什么时候测的、在什么环境下测的。你可以按自己的预算和用途去筛，而不是被动接受一个排名。</p>
+    <p>需要提前说明三点。第一，页面中的品牌官网链接是推广链接，你通过它们注册或购买时本站可能获得返利。第二，本站目前没有独立实测，所有测速记录都来自资料方或品牌方，只能作为参考。第三，下面品牌资料的先后是编辑展示顺序，想按指标比较请看<a href="/ranking/">机场排行榜</a>和<a href="/pricing/">价格对比表</a>。</p>
+    <div class="grid g3">
+      <div class="card"><h3>1. 估算你需要的速度</h3><p class="small">网页、AI 工具和单路高清视频对带宽要求不高；多人共用、大文件下载才需要更高档位。先用<a href="/network/mbps/">Mbps 换算工具</a>把需求换成数字。</p></div>
+      <div class="card"><h3>2. 估算每月流量</h3><p class="small">资料库里入门档多在 100–200 GB/月。按码率与时长估算自己的用量，再决定档位，见<a href="/articles/meiyue-liuliang-gusuan/">每月需要多少流量</a>。</p></div>
+      <div class="card"><h3>3. 对照资料筛选</h3><p class="small">在<a href="/selector/">智能筛选器</a>里输入预算、流量、地区和速度档位，结果只来自品牌数据库；没有速度资料的品牌不会被判定为「满足速度条件」。</p></div>
+    </div>
+  </section>
+
+  <section id="quick" aria-labelledby="h-quick">
+    <div class="sec-head"><h2 id="h-quick">{SITE.year} 机场推荐快速入口</h2></div>
+    <div class="grid g4 quick">
+      <a href="/high-speed/"><strong>高速机场推荐</strong><span>有速度读数的品牌与读数来源</span></a>
+      <a href="/stable/"><strong>稳定机场推荐</strong><span>延迟截图整理与验证方法</span></a>
+      <a href="/value/"><strong>性价比机场推荐</strong><span>按每 GB 成本排序</span></a>
+      <a href="/budget/"><strong>便宜机场推荐</strong><span>入门月付与年付小包</span></a>
+      <a href="/ranking/"><strong>机场排行榜</strong><span>只用可复算的公开指标</span></a>
+      <a href="/providers/"><strong>机场品牌资料库</strong><span>{N} 家品牌完整资料</span></a>
+      <a href="/speed-test/"><strong>机场测速记录</strong><span>逐条标注来源与环境</span></a>
+      <a href="/buying-guide/"><strong>机场选购指南</strong><span>机场怎么选的六个步骤</span></a>
+    </div>
+  </section>
+
+  <section id="cats" aria-labelledby="h-cats">
+    <div class="sec-head"><h2 id="h-cats">六大机场性能分类</h2></div>
+    <p>不同的人说「好机场」，指的往往不是同一件事。我们把常见诉求拆成六类，每一类对应一个专题页，并写明这一类目前有哪些资料可用。</p>
+    <div class="grid g3">
+      {cats.map((c) => (
+        <div class="cat">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={c.icon} /></svg><a href={c.href}>{c.title}</a></h3>
+          <p>{c.text}</p>
+          <p class="fig">现有资料：{c.fig}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="selector" aria-labelledby="h-selector">
+    <div class="sec-head"><h2 id="h-selector">智能机场筛选中心</h2><a class="more" href="/selector/">打开完整筛选器 →</a></div>
+    <p>先填三四个最关键的条件，跳转到<a href="/selector/">智能机场筛选器</a>后还可以继续按线路类型、客户端、使用场景和优先级细化。速度档位只是你的筛选目标，不是任何品牌的速度承诺。</p>
+    <form class="panel" id="home-filter" action="/selector/">
+      <div class="filter">
+        <div><label for="hf-m">月付预算上限</label><select id="hf-m"><option value="">不限</option><option value="15">¥15 以内</option><option value="20">¥20 以内</option><option value="25">¥25 以内</option><option value="30">¥30 以内</option><option value="50">¥50 以内</option></select></div>
+        <div><label for="hf-t">每月流量至少</label><select id="hf-t"><option value="">不限</option><option value="100">100 GB</option><option value="150">150 GB</option><option value="300">300 GB</option><option value="500">500 GB</option><option value="1000">1000 GB</option></select></div>
+        <div><label for="hf-s">期望下载速度</label><select id="hf-s"><option value="">不限（含无速度资料的品牌）</option><option value="100">≥ 100 Mbps</option><option value="300">≥ 300 Mbps</option><option value="500">≥ 500 Mbps</option><option value="1000">≥ 1000 Mbps</option></select></div>
+        <div><label for="hf-p">优先考虑</label><select id="hf-p"><option value="balanced">综合需求</option><option value="speed">速度优先</option><option value="stable">稳定优先</option><option value="price">价格优先</option></select></div>
+      </div>
+      <p style="margin:14px 0 0"><button class="btn" type="submit">开始筛选</button> <span class="small muted">筛选在浏览器本地完成，不产生新的页面地址。</span></p>
+    </form>
+    <script is:inline>
+      document.getElementById('home-filter').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var q = [];
+        [['m', 'hf-m'], ['t', 'hf-t'], ['s', 'hf-s'], ['p', 'hf-p']].forEach(function (k) { var v = document.getElementById(k[1]).value; if (v) q.push(k[0] + '=' + encodeURIComponent(v)); });
+        location.href = '/selector/' + (q.length ? '#' + q.join('&') : '');
+      });
+    </script>
+  </section>
+
+  <section id="featured" aria-labelledby="h-featured">
+    <div class="sec-head"><h2 id="h-featured">{SITE.year} 机场推荐品牌资料</h2><a class="more" href="/providers/">全部 {N} 家 →</a></div>
+    <p>以下 {FEATURED.length} 家按<strong>编辑展示顺序</strong>排列（站长提供的展示顺序），不是速度排名，也不代表性能评分。每张卡片只列资料库中已核实的字段，缺失的写明「暂无公开资料」。资料核实日期 {SITE.dataDate}，价格以各品牌官网结算页为准。</p>
+    <div class="grid g2">
+      {FEATURED.map((b) => <BrandCard brand={b} />)}
+    </div>
+    <p class="small muted" style="margin-top:12px">资料库另收录 {N - FEATURED.length} 家品牌，见<a href="/providers/">机场品牌资料库</a>。品牌评分：全部「暂无评分」，原因见<a href="/methodology/">评测方法</a>。</p>
+  </section>
+
+  <section id="high-speed" aria-labelledby="h-hs">
+    <div class="sec-head"><h2 id="h-hs">高速机场推荐：先看读数从哪来</h2><a class="more" href="/high-speed/">高速机场专题 →</a></div>
+    <p>判断一家机场快不快，唯一靠得住的是带日期、带测试环境的速度读数。资料库里目前有两类：一类是资料方站长用 IPCheck.ing 等工具在单个节点上测的<strong>单次读数</strong>，共 {own.length} 家；另一类是<strong>品牌方提供</strong>、在 9 Gbps 测试线路上跑出的节点带宽上限，共 {bsp.length} 家。两类都不是本站实测，也都不能代表长期速度。</p>
+    <ul class="bars" aria-label="资料方站长提供的单次下载读数（各品牌最高一条）">
+      {ownerMax.map(({ b, v }) => (
+        <li><span><a href={brandUrl(b)}>{b.name}</a></span><div class="bar"><i style={`width:${Math.max(3, Math.round((v / ownerMax[0].v) * 100))}%`}></i></div><span class="num">{v} Mbps</span></li>
+      ))}
+    </ul>
+    <p class="small muted">图示为各品牌资料中最高的一条单次下载读数（2026-11-10，不同节点、不同时刻）。同一品牌的其他读数可能低得多：例如灵动云在 2026-10-28 晚高峰的三条读数为 {speedEvidence(own.find((b) => b.slug === 'lingdongyun')!).ownerReadings.filter((r) => r.down < 50).map((r) => r.down).join(' / ')} Mbps。因此本站不据此发布速度排名。</p>
+  </section>
+
+  <section id="stable" aria-labelledby="h-st">
+    <div class="sec-head"><h2 id="h-st">稳定机场推荐：单次截图不等于长期稳定</h2><a class="more" href="/stable/">稳定机场专题 →</a></div>
+    <p>稳定性要靠多个时段、连续多天的记录来判断。资料库里有 {lat.length} 家品牌的节点延迟截图整理（资料方站长提供），每家各覆盖一个时段，可以看出那一刻有多少节点响应、各地区延迟是否整齐；但各家的测试时段不同，资料方也注明不宜直接横向比较。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>节点延迟截图整理一览（资料方站长提供，非本站实测；按测试时段先后排列，不构成排名）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col">测试时间（北京时间）</th><th scope="col" class="r">统计节点</th><th scope="col" class="r">响应</th><th scope="col" class="r">当次响应率</th><th scope="col" class="r">平均延迟</th><th scope="col" class="r">最低–最高</th></tr></thead>
+        <tbody>
+          {lat.slice().sort((a, b) => (speedEvidence(a).latency!.window || '').localeCompare(speedEvidence(b).latency!.window || '')).map((b) => { const t = speedEvidence(b).latency!; return (
+            <tr><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{t.when.replace(/（中国测试）/, '').replace(/北京时间\s*/, '')}</td><td class="r num">{t.nodes}</td><td class="r num">{t.responded}</td><td class="r num">{t.responseRate}%</td><td class="r num">{t.avgMs} ms</td><td class="r num">{t.minMs}–{t.maxMs} ms</td></tr>
+          ); })}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">延迟为客户端显示的节点延迟，不含带宽与下载速度，测试地点为「中国（未注明省市与运营商）」。</p>
+  </section>
+
+  <section id="value" aria-labelledby="h-val">
+    <div class="sec-head"><h2 id="h-val">性价比机场推荐：按每 GB 成本算</h2><a class="more" href="/value/">性价比专题 →</a></div>
+    <p>性价比是本站少数可以直接计算的指标：每 GB 成本 = 月付价 ÷ 每月流量。下表取每个品牌常规周期套餐中每 GB 成本最低的一档（通常是大流量档），列出资料库 {N} 家中的前 8 位。没有测速资料的品牌同样参与计算，因此「便宜」不代表「好用」。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>周期套餐最低每 GB 成本前 8 位（资料核实日期 {SITE.dataDate}，未计优惠码）</caption>
+        <thead><tr><th scope="col" class="r">序</th><th scope="col">品牌</th><th scope="col">对应套餐</th><th scope="col" class="r">每 GB 成本</th><th scope="col" class="r">入门月付</th><th scope="col">测速资料</th></tr></thead>
+        <tbody>
+          {cost.slice(0, 8).map((b, i) => (
+            <tr><td class="r num">{i + 1}</td><th scope="row"><a href={brandUrl(b)}>{b.name}</a></th><td>{b.derived.bestCostPerGBPlan}</td><td class="r num">{perGB(b.derived.bestCostPerGB)}</td><td class="r num">{yuan(b.derived.minMonthly)} / {gb(b.derived.minMonthlyGB)}</td><td>{b.tests.length ? '有（非本站实测）' : '暂无'}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="pricing" aria-labelledby="h-price">
+    <div class="sec-head"><h2 id="h-price">机场品牌综合价格对比表</h2><a class="more" href="/pricing/">{N} 家完整对比 →</a></div>
+    <p>编辑展示的 {FEATURED.length} 家品牌放在一张表里比较：入门月付、对应流量、最低年付及折月价、每 GB 成本、节点与线路。限时或活动档不作为「入门月付」口径。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>{FEATURED.length} 家品牌价格与线路对比（按编辑展示顺序；资料核实日期 {SITE.dataDate}，以官网结算页为准）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col" class="r">入门月付</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">最低年付</th><th scope="col" class="r">年付折月</th><th scope="col" class="r">最低每 GB</th><th scope="col" class="r">节点</th><th scope="col">线路类型（品牌标注）</th></tr></thead>
+        <tbody>
+          {FEATURED.map((b) => (
+            <tr>
+              <th scope="row"><span class="brand-inline"><BrandLogo brand={b} size={24} /><a href={brandUrl(b)}>{b.name}</a></span></th>
+              <td class="r num">{yuan(b.derived.minMonthly)}</td><td class="r num">{gb(b.derived.minMonthlyGB)}</td>
+              <td class="r num">{yuan(b.derived.cheapestYearly)}</td><td class="r num">{yuan(b.derived.cheapestYearlyPerMonth === null ? null : Math.round(b.derived.cheapestYearlyPerMonth * 100) / 100)}</td>
+              <td class="r num">{perGB(b.derived.bestCostPerGB)}</td><td class="r num">{or(b.nodeCountText)}</td><td>{or(b.lineType)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="speed" aria-labelledby="h-speed">
+    <div class="sec-head"><h2 id="h-speed">机场测速与 Mbps 数据</h2><a class="more" href="/speed-test/">全部测速记录 →</a></div>
+    <p>这里只展示资料库里真实存在的记录，并逐条列出测试日期、测试环境、节点、工具、下载、上传、延迟与数据来源。<strong>本站暂无独立实测</strong>；资料未注明的字段如实写「资料未注明」。{N} 家品牌中有 {withoutTests().length} 家没有任何测速资料，它们在筛选器里不会被判定为满足速度条件。</p>
+    <SpeedTable />
+    <p class="small muted">另有 {bsp.length} 家品牌的测速为<strong>品牌方提供</strong>（MiaoKo 测速机器人，珠海联通 9 Gbps 测试线路），读数反映节点带宽上限，例如香港地区中位数从 {Math.min(...bsp.map((b) => (b.tests.find((t) => t.type === 'brand-speed')!.regions as BrandSpeedRegion[]).find((r) => r.region === '香港')!.medianMbps))} 到 {Math.max(...bsp.map((b) => (b.tests.find((t) => t.type === 'brand-speed')!.regions as BrandSpeedRegion[]).find((r) => r.region === '香港')!.medianMbps)).toLocaleString('en-US')} Mbps 不等，详见<a href="/speed-test/">机场测速记录</a>。</p>
+  </section>
+
+  <section id="network" aria-labelledby="h-net">
+    <div class="sec-head"><h2 id="h-net">机场网络性能研究</h2><a class="more" href="/network/">网络性能研究中心 →</a></div>
+    <p>看懂上面的表格，需要一点网络常识。<a href="/network/">网络性能研究中心</a>把相关知识拆成十个主题，配有换算和估算工具。</p>
+    <div class="grid g3">
+      <div class="card"><h3><a href="/network/mbps/">Mbps 与 MB/s 换算</a></h3><p class="small">在线换算两种单位，并按文件大小估算理论下载耗时。</p></div>
+      <div class="card"><h3><a href="/network/#bandwidth">机场带宽</a></h3><p class="small">带宽上限、共享带宽与「不限速」到底在说什么。</p></div>
+      <div class="card"><h3><a href="/low-latency/">延迟、抖动与丢包</a></h3><p class="small">三个指标分别影响哪些使用场景。</p></div>
+      <div class="card"><h3><a href="/network/#peak">高峰期网络稳定性</a></h3><p class="small">晚高峰变慢发生在链路的哪一段，怎样自己排查。</p></div>
+      <div class="card"><h3><a href="/gigabit/">千兆网络</a></h3><p class="small">从家宽签约速率到节点带宽，千兆卡在哪里。</p></div>
+      <div class="card"><h3><a href="/network/#lines">线路类型</a></h3><p class="small">IEPL、IPLC、BGP、中转与直连的含义和核对方法。</p></div>
+    </div>
+  </section>
+
+  <section id="wiki" aria-labelledby="h-wiki">
+    <div class="sec-head"><h2 id="h-wiki">机场选购知识百科</h2><a class="more" href="/wiki/">全部 {TERMS.length} 个词条 →</a></div>
+    <dl class="grid g2">
+      {wikiPick.map((t) => (
+        <div class="card"><dt><strong><a href={`/wiki/#${t.id}`}>{t.term}</a></strong></dt><dd class="small" style="margin:6px 0 0">{t.def}</dd></div>
+      ))}
+    </dl>
+  </section>
+
+  <section id="articles" aria-labelledby="h-art">
+    <div class="sec-head"><h2 id="h-art">原创文章中心</h2><a class="more" href="/articles/">全部文章 →</a></div>
+    {posts.length ? (
+      <ul class="post-list">
+        {posts.slice(0, 8).map((p) => (
+          <li>
+            <h3><a href={articleUrl(p)}>{p.data.title}</a></h3>
+            <p>{p.data.description}</p>
+            <p class="meta"><span class="tag">{CATEGORIES[p.data.category].label}</span> 作者：凯文 · <time datetime={p.data.publishedAt}>{p.data.publishedAt}</time></p>
+          </li>
+        ))}
+      </ul>
+    ) : <p class="muted">首批文章正在编辑中。</p>}
+  </section>
+
+  <section id="risk" aria-labelledby="h-risk">
+    <div class="sec-head"><h2 id="h-risk">机场风险观察</h2><a class="more" href="/risk/">风险观察专题 →</a></div>
+    <p>机场多为小团队运营，价格低、变化快。下面三条是从资料库里直接能看到的事实，不针对任何单一品牌：</p>
+    <ul>
+      <li><strong>新品牌多。</strong>标注了成立时间的 {foundedKnown} 家里，有 {founded2026} 家成立于 2026 年，运营历史不足一年。</li>
+      <li><strong>退款条款不透明。</strong>{refundOpen} 家未公开退款条款或暂无资料，另有多家写的是「以客服答复为准」。</li>
+      <li><strong>订阅链接需人工获取。</strong>{viaSupport} 家注明订阅链接要联系客服获取或开通，购买前应先确认。</li>
+    </ul>
+    <p>应对办法并不复杂：先月付、保留凭证、不把一年的费用押在没验证过的服务上。详见<a href="/risk/">机场风险观察</a>。</p>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="sec-head"><h2 id="h-faq">机场推荐常见问题</h2><a class="more" href="/faq/">全部 {FAQ_COUNT} 个问题 →</a></div>
+    <Faq items={HOME_FAQ} />
+  </section>
+
+  <section id="editor" aria-labelledby="h-editor">
+    <div class="sec-head"><h2 id="h-editor">编辑介绍、评测标准与推广披露</h2></div>
+    <div class="grid g3">
+      <div class="card"><h3>谁在写</h3><p class="small">机场车由凯文运营并负责内容。凯文是一名网络爱好者，在本站整理机场品牌资料与网络知识。<a href={SITE.author.path}>作者页</a> · <a href="/about/">关于本站</a></p></div>
+      <div class="card"><h3>怎么核查</h3><p class="small">品牌资料逐字段标注来源与核实日期；品牌宣称与测试数据分开；没有资料的地方写「暂无公开资料」；全部品牌「暂无评分」。<a href="/methodology/">评测方法与数据来源</a> · <a href="/editor/">编辑规范与纠错</a></p></div>
+      <div class="card"><h3>怎么赚钱</h3><p class="small">页面中的品牌链接是推广链接，并已标注 rel="sponsored nofollow"。返利不影响指标榜单的排序。<a href="/disclosure/">推广披露</a></p></div>
+    </div>
+    <AuthorCard />
+  </section>
+</Base>

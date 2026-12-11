@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import BrandCard from '../../components/BrandCard.astro';
+import BrandLogo from '../../components/BrandLogo.astro';
+import { ALL_BRANDS, FEATURED, OTHERS, META, brandUrl, yuan, gb, or, withoutTests, withLatency, withOwnerSpeed, withBrandSpeed } from '../../lib/brands';
+import { SITE, abs } from '../../data/site';
+
+const N = ALL_BRANDS.length;
+const title = `机场品牌资料库：${N} 家机场的套餐、线路与客户端资料｜机场车`;
+const description = `机场车品牌资料库收录 ${N} 家机场：品牌定位、套餐价格、每月流量、线路类型、节点地区、客户端支持、付款与退款政策，逐项注明来源与核实日期（${SITE.dataDate}）。`;
+const schema = [{ '@type': 'ItemList', '@id': abs('/providers/#list'), name: '机场品牌资料库（编辑展示顺序，非性能排名）', numberOfItems: N, itemListElement: ALL_BRANDS.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: abs(brandUrl(b)) })) }];
+---
+<Base title={title} description={description} path="/providers/" crumbs={[{ name: '机场品牌资料库', href: '/providers/' }]} schema={schema} pageType="CollectionPage">
+  <header>
+    <span class="kicker">Providers</span>
+    <h1>机场品牌资料库</h1>
+    <p class="lead">这里收录 {N} 家机场品牌的结构化资料。每个品牌一页，内容包括品牌定位、全部套餐与价格、线路与节点、流量规则、客户端与订阅方式、付款与退款、优惠码，以及带来源标注的测速记录。</p>
+  </header>
+  <Disclosure />
+
+  <section aria-labelledby="h-src">
+    <div class="sec-head"><h2 id="h-src">资料从哪来、怎么标注</h2></div>
+    <div class="statline">
+      <div class="stat"><b>{N}</b><span>收录品牌</span></div>
+      <div class="stat"><b>{SITE.dataDate}</b><span>资料核实日期（资料方标注）</span></div>
+      <div class="stat"><b>{N - withoutTests().length}</b><span>有测速或延迟资料</span></div>
+      <div class="stat"><b>0</b><span>本站独立实测</span></div>
+    </div>
+    <p>资料库的原始来源是《{META.sourceFile.replace(/\.md$/, '')}》，由资料方按「站长核实数据」整理，本站用脚本逐字段解析为结构化数据，不改写数值。品牌定位、最大优势、适合人群等描述性内容属于<strong>品牌宣称或资料方整理</strong>，不是本站的评价；价格、流量、节点数等为资料核实日的记录。</p>
+    <p>测速资料分三类并分别标注：资料方站长提供的节点延迟截图整理（{withLatency().length} 家）、资料方站长提供的单次测速读数（{withOwnerSpeed().length} 家）、品牌方提供的测速（{withBrandSpeed().length} 家）。资料里缺的字段写「暂无公开资料」，不做推测。全部品牌「暂无评分」。</p>
+  </section>
+
+  <section id="featured" aria-labelledby="h-featured">
+    <div class="sec-head"><h2 id="h-featured">编辑展示品牌（{FEATURED.length} 家）</h2></div>
+    <p>以下顺序为站长提供的编辑展示顺序，不是速度排名或性能评分。按指标排序请看<a href="/ranking/">机场排行榜</a>。</p>
+    <div class="grid g2">
+      {FEATURED.map((b) => <BrandCard brand={b} />)}
+    </div>
+  </section>
+
+  <section id="others" aria-labelledby="h-others">
+    <div class="sec-head"><h2 id="h-others">资料库其他收录品牌（{OTHERS.length} 家）</h2></div>
+    <p>以下品牌同样有完整的套餐与线路资料，按资料库原有顺序列出。其中多数暂无任何测速资料，部分品牌的协议、付款或退款信息暂无公开资料。</p>
+    <div class="table-wrap">
+      <table>
+        <caption>其他收录品牌一览（资料核实日期 {SITE.dataDate}）</caption>
+        <thead><tr><th scope="col">品牌</th><th scope="col" class="r">入门月付</th><th scope="col" class="r">每月流量</th><th scope="col" class="r">最低年付</th><th scope="col" class="r">节点</th><th scope="col">线路类型（品牌标注）</th><th scope="col">测速资料</th></tr></thead>
+        <tbody>
+          {OTHERS.map((b) => (
+            <tr>
+              <th scope="row"><span class="brand-inline"><BrandLogo brand={b} size={22} /><a href={brandUrl(b)}>{b.name}</a></span></th>
+              <td class="r num">{yuan(b.derived.minMonthly)}</td><td class="r num">{gb(b.derived.minMonthlyGB)}</td><td class="r num">{yuan(b.derived.cheapestYearly)}</td>
+              <td class="r num">{or(b.nodeCountText)}</td><td>{or(b.lineType)}</td><td>{b.tests.length ? (b.tests[0].source === 'brand' ? '品牌方提供' : '资料方提供') : '暂无'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-use">
+    <div class="sec-head"><h2 id="h-use">怎么用这份资料库</h2></div>
+    <ul>
+      <li>想按条件缩小范围：用<a href="/selector/">智能机场筛选器</a>。</li>
+      <li>只关心价格：看<a href="/pricing/">机场价格对比表</a>。</li>
+      <li>想看速度与延迟记录：看<a href="/speed-test/">机场测速记录</a>。</li>
+      <li>不知道该看哪些字段：先读<a href="/buying-guide/">机场选购指南</a>。</li>
+      <li>发现资料有误或已变化：通过<a href="/contact/">联系页面</a>告诉我们，核实后会更正并注明更正日期。</li>
+    </ul>
+  </section>
+</Base>

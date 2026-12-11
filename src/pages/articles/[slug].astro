@@ -1,0 +1,94 @@
+---
+import Base from '../../layouts/Base.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import Faq from '../../components/Faq.astro';
+import { render } from 'astro:content';
+import { getArticles, articleUrl, CATEGORIES, type Article } from '../../lib/content';
+import { faqSchema } from '../../data/faq';
+import { SITE, abs, iso } from '../../data/site';
+
+export async function getStaticPaths() {
+  const all = await getArticles();
+  return all.map((a) => ({ params: { slug: a.id }, props: { a, all } }));
+}
+const { a, all } = Astro.props as { a: Article; all: Article[] };
+const d = a.data;
+const { Content, headings } = await render(a);
+const cat = CATEGORIES[d.category];
+const url = articleUrl(a);
+const h2s = headings.filter((h) => h.depth === 2);
+const related = [
+  ...d.related.map((s) => all.find((x) => x.id === s)).filter(Boolean),
+  ...all.filter((x) => x.id !== a.id && x.data.category === d.category && !d.related.includes(x.id)),
+].slice(0, 4) as Article[];
+const schema: Record<string, unknown>[] = [
+  {
+    '@type': 'BlogPosting',
+    '@id': `${abs(url)}#article`,
+    mainEntityOfPage: { '@id': `${abs(url)}#webpage` },
+    headline: d.title,
+    description: d.description,
+    inLanguage: 'zh-CN',
+    datePublished: iso(d.publishedAt),
+    dateModified: iso(d.updatedAt),
+    author: { '@id': `${SITE.url}${SITE.author.path}#person` },
+    editor: { '@id': `${SITE.url}${SITE.author.path}#person` },
+    publisher: { '@id': `${SITE.url}/#organization` },
+    articleSection: cat.label,
+  },
+  { '@type': 'Person', '@id': `${SITE.url}${SITE.author.path}#person`, name: SITE.author.name, alternateName: SITE.author.alternateName, url: abs(SITE.author.path) },
+  ...(d.faq.length ? [faqSchema(d.faq, `${abs(url)}#faq`)] : []),
+];
+---
+<Base title={d.seoTitle} description={d.description} path={url} crumbs={[{ name: '原创文章', href: '/articles/' }, { name: d.title, href: url }]} ogType="article" published={d.publishedAt} modified={d.updatedAt} schema={schema}>
+  <article>
+    <header>
+      <span class="kicker"><a href={cat.hub}>{cat.label}</a></span>
+      <h1>{d.title}</h1>
+      <p class="byline">
+        <span>作者：<a href={SITE.author.path} rel="author">凯文</a></span>
+        <span>发布时间：<time datetime={iso(d.publishedAt)}>{d.publishedAt}</time></span>
+        <span>最后更新：<time datetime={iso(d.updatedAt)}>{d.updatedAt}</time></span>
+      </p>
+    </header>
+    <Disclosure variant="article" />
+    <div class="summary-box"><strong>文章摘要：</strong>{d.summary}</div>
+    {h2s.length > 0 && (
+      <nav class="toc" aria-label="文章目录">
+        <h2>目录</h2>
+        <ol>
+          {h2s.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          {d.faq.length > 0 && <li><a href="#faq">相关问答</a></li>}
+          {d.sources.length > 0 && <li><a href="#sources">数据与资料来源</a></li>}
+        </ol>
+      </nav>
+    )}
+    <div class="prose">
+      <Content />
+      {d.faq.length > 0 && (
+        <section id="faq">
+          <h2>相关问答</h2>
+          <Faq items={d.faq} />
+        </section>
+      )}
+      {d.sources.length > 0 && (
+        <section id="sources">
+          <h2>数据与资料来源</h2>
+          <ul>{d.sources.map((s) => <li>{s}</li>)}</ul>
+          <p class="small muted">口径说明见<a href="/methodology/">评测方法与数据来源</a>。发现信息有误或过期，请通过<a href="/contact/">联系页面</a>指出，核实后更正并注明日期。</p>
+        </section>
+      )}
+    </div>
+    <AuthorCard />
+    {related.length > 0 && (
+      <section aria-labelledby="h-related" style="margin-top:2em">
+        <div class="sec-head"><h2 id="h-related">相关文章</h2><a class="more" href="/articles/">全部文章 →</a></div>
+        <ul class="post-list">
+          {related.map((p) => (<li><h3><a href={articleUrl(p)}>{p.data.title}</a></h3><p>{p.data.summary}</p></li>))}
+        </ul>
+        <p class="small">延伸：<a href={cat.hub}>{cat.hubLabel}</a> · <a href="/">{SITE.year} 机场推荐首页</a> · <a href="/selector/">智能机场筛选器</a></p>
+      </section>
+    )}
+  </article>
+</Base>
